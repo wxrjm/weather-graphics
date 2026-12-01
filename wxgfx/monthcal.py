@@ -39,10 +39,20 @@ def _r(x):
     return int(math.copysign(math.floor(abs(x) + 0.5), x))
 
 
+def mode_for(today):
+    """"last" on the 1st (final calendars for the month that just ended), "review" on the month's last day
+    (Month in Review, includes today), else "sofar"."""
+    if today.day == 1:
+        return "last"
+    if (today + timedelta(days=1)).day == 1:
+        return "review"
+    return "sofar"
+
+
 def fetch(cfg, today):
-    """Data through yesterday (the last complete day) for yesterday's month."""
+    """Data through yesterday (the last complete day) for yesterday's month; through today on the month's last day."""
     sid = cfg.get("acis_station", "ORFthr")
-    end = today - timedelta(days=1)
+    end = today if mode_for(today) == "review" else today - timedelta(days=1)
     start = end.replace(day=1)
     ua = cfg["user_agent"]
     try:
@@ -79,7 +89,7 @@ def fetch(cfg, today):
 def sample(today):
     import random
     rnd = random.Random(5)
-    end = today - timedelta(days=1)
+    end = today if mode_for(today) == "review" else today - timedelta(days=1)
     start = end.replace(day=1)
     days = []
     for i in range((end - start).days + 1):
@@ -189,7 +199,7 @@ def _legend(cv, origin, items):
         cv.text(lx + 48, ly + 17, lab, 24 if not tall else 19, "bold", anchor="lm")
 
 
-def highs_graphic(pkg, cfg):
+def highs_graphic(pkg, cfg, mode="sofar"):
     md = pkg.get("_monthcal")
     if not md or not md["days"]:
         return None
@@ -210,7 +220,7 @@ def highs_graphic(pkg, cfg):
     so_far = None
     asos = pkg.get("_asos") or {}
     korf = next((r for r in asos.get("rows", []) if r["id"] == "KORF"), None)
-    if korf and today.month == start.month:
+    if korf and today.month == start.month and mode == "sofar":
         so_far = korf["hi"]
         cells[today.day] = ((255, 255, 255, 235), f"{so_far}", "SO FAR", (13, 21, 38))
     avg = sum(d["hi"] for d in obs) / len(obs)
@@ -219,7 +229,7 @@ def highs_graphic(pkg, cfg):
     rank, first = _rank(md["years"], "hi", end.year, high=dep >= 0)
     mon = start.strftime("%B").upper()
     cv = Canvas(cfg)
-    cv.header(f"{mon} {start.year} HIGHS SO FAR", f"NORFOLK INTERNATIONAL AIRPORT  ·  THROUGH {end.strftime('%b').upper()} {end.day}")
+    cv.header(*_titles(mode, mon, start.year, end, "TEMPERATURES"))
     info, calbox, leg = _layout(cv, start)
     blocks = [(f"{mon} AVG HIGH", f"{avg:.1f}°", f"{'+' if dep >= 0 else '−'}{abs(dep):.1f}° {'above' if dep >= 0 else 'below'} normal")]
     if rank:
@@ -231,7 +241,7 @@ def highs_graphic(pkg, cfg):
     return cv
 
 
-def rain_graphic(pkg, cfg):
+def rain_graphic(pkg, cfg, mode="sofar"):
     md = pkg.get("_monthcal")
     if not md or not md["days"]:
         return None
@@ -256,7 +266,7 @@ def rain_graphic(pkg, cfg):
             dry += 1
             trace += bool(d["trace"])
             cells[dn] = ((255, 255, 255, 34), "T" if d["trace"] else "", "", (255, 255, 255))
-    if today.month == start.month:
+    if today.month == start.month and mode in ("sofar", "review"):
         cells.setdefault(today.day, ((255, 255, 255, 34), "", "TODAY", (255, 255, 255)))
     tot = sum(d["rain"] for d in obs)
     norm = sum(d["rain_n"] or 0 for d in obs)
@@ -264,7 +274,7 @@ def rain_graphic(pkg, cfg):
     rank, first = _rank(md["years"], "rain", end.year, high=dep >= 0)
     mon = start.strftime("%B").upper()
     cv = Canvas(cfg)
-    cv.header(f"{mon} {start.year} RAINFALL SO FAR", f"NORFOLK INTERNATIONAL AIRPORT  ·  THROUGH {end.strftime('%b').upper()} {end.day}")
+    cv.header(*_titles(mode, mon, start.year, end, "RAIN & SNOW" if snowdays else "RAINFALL"))
     info, calbox, leg = _layout(cv, start)
     blocks = [(f"{mon} RAIN", f"{tot:.2f}\"", f"{abs(dep):.2f}\" {'above' if dep >= 0 else 'below'} normal ({norm:.2f}\")")]
     if rank:
@@ -276,10 +286,50 @@ def rain_graphic(pkg, cfg):
     return cv
 
 
+def _titles(mode, mon, year, end, what):
+    where = "NORFOLK INTERNATIONAL AIRPORT"
+    if mode == "last":
+        return f"{mon} {year} {what}", f"{where}  ·  FINAL FOR THE MONTH"
+    if mode == "review":
+        return f"{mon} IN REVIEW · {what}", f"{where}  ·  {end.strftime('%b').upper()} 1–{end.day}"
+    return f"{mon} {year} {'HIGHS' if what == 'TEMPERATURES' else what} SO FAR", f"{where}  ·  THROUGH {end.strftime('%b').upper()} {end.day}"
+
+
+def _patch_today(pkg, md):
+    """Month in Review runs on the last evening, before ACIS has today: fill today from the NWS daily climate report
+    (CLIORF), else the warmest KORF ASOS reading so far (temperature only)."""
+    end = date.fromisoformat(md["end"])
+    if any(d["date"] == end.isoformat() and (d["hi"] is not None or d["rain"] is not None) for d in md["days"]):
+        return
+    md["days"] = [d for d in md["days"] if d["date"] != end.isoformat()]
+    prev_n = next((d["hi_n"] for d in reversed(md["days"]) if d["hi_n"] is not None), None)
+    cli = (pkg.get("_extras") or {}).get("cli") or {}
+    row = {"date": end.isoformat(), "hi": None, "hi_n": prev_n, "rain": None, "trace": False, "rain_n": None, "snow": None, "snow_t": False}
+    if cli.get("which") != "yesterday" and cli.get("date") == end.isoformat():
+        mx, pd = cli.get("maximum") or {}, cli.get("precip_day") or {}
+        row["hi"], row["hi_n"] = mx.get("obs"), mx.get("normal") if mx.get("normal") is not None else prev_n
+        if pd.get("obs") is not None:
+            row["rain"], row["rain_n"] = pd["obs"], pd.get("normal")
+            row["trace"] = 0 < pd["obs"] < 0.005
+    if row["hi"] is None:
+        korf = next((r for r in (pkg.get("_asos") or {}).get("rows", []) if r["id"] == "KORF"), None)
+        if korf:
+            row["hi"] = korf["hi"]
+    if row["hi"] is not None or row["rain"] is not None:
+        md["days"].append(row)
+
+
 def monthcal_graphics(pkg, cfg):
+    md = pkg.get("_monthcal")
+    if not md:
+        return None
+    mode = mode_for(datetime.fromisoformat(pkg["issued"]).date())
+    if mode == "review":
+        _patch_today(pkg, md)
+    pre = {"sofar": "month_", "last": "month_last_", "review": "month_review_"}[mode]
     out = []
-    for name, fn in (("month_highs_cal", highs_graphic), ("month_rain_cal", rain_graphic)):
-        g = fn(pkg, cfg)
+    for name, fn in (("highs_cal", highs_graphic), ("rain_cal", rain_graphic)):
+        g = fn(pkg, cfg, mode)
         if g:
-            out.append((name, g))
+            out.append((pre + name, g))
     return out or None

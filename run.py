@@ -249,7 +249,7 @@ def main():
     cfg = load_cfg(args.config)
     theme.configure(cfg)
     tz = ZoneInfo(cfg["timezone"])
-    now = datetime.now(tz)
+    now = datetime.fromisoformat(os.environ["WX_NOW"]).replace(tzinfo=tz) if os.environ.get("WX_NOW") else datetime.now(tz)  # WX_NOW=2026-11-30T21:00 pretends it is that local time (testing)
 
     if args.from_file:
         pkg = json.loads(Path(args.from_file).read_text(encoding="utf-8"))
