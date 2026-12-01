@@ -223,6 +223,11 @@ def highs_graphic(pkg, cfg, mode="sofar"):
     if korf and today.month == start.month and mode == "sofar":
         so_far = korf["hi"]
         cells[today.day] = ((255, 255, 255, 235), f"{so_far}", "SO FAR", (13, 21, 38))
+    ct = _cli_today(pkg, today) if (mode == "sofar" and _after_hour(pkg, cfg) and today.month == start.month) else None
+    if ct and ct["hi"] is not None:  # after 6 PM today's cell is the climate report high, not the "so far" ASOS reading
+        dep_t = _r(ct["hi"] - ct["hi_n"]) if ct["hi_n"] is not None else 0
+        col_t = ABOVE if dep_t > 0 else BELOW if dep_t < 0 else AVG
+        cells[today.day] = ((*col_t, 255), f"{round(ct['hi'])}", f"{'+' if dep_t > 0 else '−' if dep_t < 0 else ''}{abs(dep_t)}" if dep_t else "AVG", (255, 255, 255))
     avg = sum(d["hi"] for d in obs) / len(obs)
     navg_n = sum(d["hi_n"] for d in obs) / len(obs)
     dep = avg - navg_n
@@ -266,6 +271,10 @@ def rain_graphic(pkg, cfg, mode="sofar"):
             dry += 1
             trace += bool(d["trace"])
             cells[dn] = ((255, 255, 255, 34), "T" if d["trace"] else "", "", (255, 255, 255))
+    ct = _cli_today(pkg, today) if (mode == "sofar" and _after_hour(pkg, cfg) and today.month == start.month) else None
+    if ct and ct["rain"] is not None:  # after 6 PM: today's rain from the climate report
+        cells[today.day] = (((*RAIN, 255), f"{ct['rain']:.2f}\"", "", (13, 21, 38)) if ct["rain"] >= 0.01
+                            else ((255, 255, 255, 34), "T" if ct["trace"] else "0.00\"", "TODAY", (255, 255, 255)))
     if today.month == start.month and mode in ("sofar", "review"):
         cells.setdefault(today.day, ((255, 255, 255, 34), "", "TODAY", (255, 255, 255)))
     tot = sum(d["rain"] for d in obs)
@@ -293,6 +302,22 @@ def _titles(mode, mon, year, end, what):
     if mode == "review":
         return f"{mon} IN REVIEW · {what}", f"{where}  ·  {end.strftime('%b').upper()} 1–{end.day}"
     return f"{mon} {year} {'HIGHS' if what == 'TEMPERATURES' else what} SO FAR", f"{where}  ·  THROUGH {end.strftime('%b').upper()} {end.day}"
+
+
+def _cli_today(pkg, today):
+    """Today's high / rain from the NWS daily climate report (CLIORF), once it is out for today; else None."""
+    cli = (pkg.get("_extras") or {}).get("cli") or {}
+    if cli.get("which") == "yesterday" or cli.get("date") != today.isoformat():  # noqa
+        return None
+    mx, pd = cli.get("maximum") or {}, cli.get("precip_day") or {}
+    if mx.get("obs") is None and pd.get("obs") is None:
+        return None
+    return {"hi": mx.get("obs"), "hi_n": mx.get("normal"), "rain": pd.get("obs"), "rain_n": pd.get("normal"),
+            "trace": pd.get("obs") is not None and 0 < pd["obs"] < 0.005}
+
+
+def _after_hour(pkg, cfg):
+    return datetime.fromisoformat(pkg["issued"]).hour >= cfg.get("month_cli_after_hour", 18)
 
 
 def _patch_today(pkg, md):
