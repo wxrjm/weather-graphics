@@ -10,7 +10,7 @@ import re
 CATEGORIES = [  # (folder, test on the graphic name with _full/_big removed) - first match wins
     ("Holidays", lambda n: n == "holiday_countdown" or n.endswith("_forecast")),
     ("Model Data", lambda n: n.startswith(("model_", "rrfs_"))),
-    ("Forecast", lambda n: n in ("daily", "what_to_know", "key_messages", "7day", "hourly", "current", "commute", "weekend",
+    ("Forecast", lambda n: n in ("daily", "what_to_know", "key_messages", "7day", "hourly", "hourly_temp_line", "current", "commute", "weekend",
                                     "holiday_countdown", "rain_timing", "sunset_quality", "precip_timeline", "pressure_trend", "aches_pains", "today_vs_tomorrow", "today_vs_tomorrow_pm", "week_warmest_vs_coldest_morning", "week_warmest_vs_coldest_afternoon", "what_to_expect", "what_to_expect_impacts") or n.startswith(("fronts_", "city_table", "rain_timing_event"))),
     ("Hazard Outlooks", lambda n: n.startswith("hazout")),
     ("Safety Graphics", lambda n: n.startswith("safety_")),
@@ -74,7 +74,7 @@ TITLES = {
     "obs_rain": "Observed Rainfall", "gust_bars_48": "48 Hour Gust Bars", "gust_bars_48_dir": "48 Hour Gust Bars With Wind Direction", "gust_table_48": "48 Hour Gust Table",
     "gust_peaks": "Peak Gusts", "gust_peaks_24": "Peak Gusts - 24 Hours", "gust_peaks_24_big": "Peak Gusts - 24 Hours - Big Text", "cpc_8_14": "CPC 8-14 Day", "cpc_3_7": "CPC 3-7 Day", "sound_flood": "Sound Side Flooding",
     "what_to_know": "What to Know", "key_messages": "Key Messages", "weather_aware": "Be Weather Aware", "feels_like": "Heat Index", "month_rain": "Rainfall So Far",
-    "yesterday": "Climate Report", "aches_pains": "Aches and Pains Forecast", "nbm_10day": "NBM 10 Day Highs and Lows", "month_highs_cal": "Month Highs Calendar", "month_last_highs_cal": "Last Month - Temperature Calendar", "month_last_rain_cal": "Last Month - Rainfall Calendar", "month_review_highs_cal": "Month in Review - Temperature Calendar", "month_review_rain_cal": "Month in Review - Rain and Snow Calendar", "month_rain_cal": "Month Rainfall Calendar", "pressure_trend": "7 Day Pressure Trend", "frost_trend": "Frost & Freeze Forecast", "state_spc_day4_8": "SPC Day 4-8 Severe Outlook", "drought_stencil": "Drought Monitor VA NC Stencil", "drought": "Drought Monitor", "temp_drop": "Temperature Drop", "wpc_qpf": "Rainfall Potential", "rain_totals_big": "Rain Totals Big Text",
+    "yesterday": "Climate Report", "aches_pains": "Aches and Pains Forecast", "nbm_10day": "NBM 10 Day Highs and Lows", "month_highs_cal": "Month Highs Calendar", "hourly_temp_line": "Hourly Temperatures - Drops Marked", "month_last_highs_cal": "Last Month - Temperature Calendar", "month_last_rain_cal": "Last Month - Rainfall Calendar", "month_review_highs_cal": "Month in Review - Temperature Calendar", "month_review_rain_cal": "Month in Review - Rain and Snow Calendar", "month_rain_cal": "Month Rainfall Calendar", "pressure_trend": "7 Day Pressure Trend", "frost_trend": "Frost & Freeze Forecast", "state_spc_day4_8": "SPC Day 4-8 Severe Outlook", "drought_stencil": "Drought Monitor VA NC Stencil", "drought": "Drought Monitor", "temp_drop": "Temperature Drop", "wpc_qpf": "Rainfall Potential", "rain_totals_big": "Rain Totals Big Text",
 }
 
 

@@ -22,6 +22,7 @@
     "outage_map",
     "7day",
     "hourly",
+    "hourly_temp_line",
     "feels_like",
     "wind_chill",
     "dewpoints",
