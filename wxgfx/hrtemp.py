@@ -62,7 +62,7 @@ def hourly_temp_line(pkg, cfg):
     cv.rect(x0, y0, pw, ph, C["panel"], r=18)
     px0, px1 = x0 + 90, x0 + pw - 40
     top_pad = 140 if drops else 70
-    py0, py1 = y0 + top_pad, y0 + ph - 100
+    py0, py1 = y0 + top_pad, y0 + ph - 110
     lo, hi = min(tv), max(tv)
     g0, g1 = int(lo // 10) * 10 - 10, int(hi // 10) * 10 + 20
     n = len(rows) - 1
@@ -89,11 +89,15 @@ def hourly_temp_line(pkg, cfg):
     for a, b in days:
         if b - a >= 3:
             cx = (X(a) + X(b)) / 2
-            cv.text(cx, py1 + 36, ts[a].strftime("%a").upper(), 24 if not tall else 20, "bold", anchor="mm")
-            cv.text(cx, py1 + 64, f"{ts[a].month}/{ts[a].day}", 16, "medium", C["muted"], anchor="mm")
-    for i, t in enumerate(ts):  # hour ticks every 6 h
-        if t.hour % 6 == 0:
-            cv.text(X(i), py1 + 14, _hr(t).replace(" ", "").lower(), 14, "medium", C["muted"], anchor="mm")
+            cv.text(cx, py1 + 56, ts[a].strftime("%a").upper(), 24 if not tall else 20, "bold", anchor="mm")
+            cv.text(cx, py1 + 82, f"{ts[a].month}/{ts[a].day}", 16, "medium", C["muted"], anchor="mm")
+    lab = 6 if tall else 3
+    for i, t in enumerate(ts):  # a tick for every hour, longer every 3 h, label every 3 h (6 h on tall)
+        big = t.hour % 3 == 0
+        tl = 14 if big else 8
+        cv.rect(X(i) - 1, py1, 2, tl, (255, 255, 255, 150 if big else 90))
+        if t.hour % lab == 0:
+            cv.text(X(i), py1 + 28, _hr(t).replace(" ", "").lower(), 14, "medium", C["muted"], anchor="mm")
     # drop bands (behind the line)
     for i, j, d in drops:
         cv.rect(X(i), py0 - 10, X(j) - X(i), py1 - py0 + 10, (*RED, 55), r=6)
