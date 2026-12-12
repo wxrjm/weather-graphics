@@ -255,6 +255,8 @@ Pungo/Creeds, Knotts Island and Carova (there's no tide in the sound; the wind d
   hourly wind timeline with direction arrows; south-wind hours are colored by risk.
 
 Risk per south-wind window (`sound_dirs` 140-235°, at least `sound_wind_min` 15 mph for `sound_min_hours` 4+ hours):
+**Calibration (Back Bay gauge BGCV2; flood categories action 1.5 / minor 1.8 / moderate 2.3 / major 2.5 ft):** 28 Nov 2026 peak 2.08 ft after ~28 h of SW wind at ~18 mph = Likely (matches); 22 Jul 2026 1.84 ft with on-and-off SW 12-17 kt = Possible (matches); 3 Aug 2026 (1.89 ft) and 28 Sep 2024 (2.18 ft) had only light wind at Currituck, so the wind-only rule can't see them (other drivers). The Expected (top) level hasn't been tested against a moderate/major event yet.
+
 **Possible** = shorter or lighter runs · **Likely** = 20+ mph for 6+ hours (or 15+ for 12+) · **Expected** = 25+ mph for
 6+ hours (or 20+ for 18+). Wind comes from the NWS hourly forecast over Back Bay (`sound_point`), or the KORF forecast
 if that point fails. Only made when a window is forecast (`"sound_flood_always": true` to force). Also `_full` + `_big`.
