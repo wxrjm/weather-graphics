@@ -453,14 +453,15 @@
   ],
   "sound_dirs": [
     140,
-    235
+    265
   ],
   "sound_arrow_opacity": 0.4,
   "sound_arrow_spacing": 110,
   "sound_wind_min": 15,
+  "sound_wind_keep": 12,
   "sound_min_hours": 4,
   "sound_hours": 72,
-  "sound_lag_hours": 2,
+  "sound_lag_hours": 14,
   "sound_flood_always": false,
   "_tide_hours_fallback": "The Sewells Point tide chart runs exactly through the end of the official NWS forecast (water.noaa.gov SWPV2), nothing beyond it. Only if the NWS forecast is unavailable does it show this many hours of predicted tide instead.",
   "tide_hours_fallback": 48,

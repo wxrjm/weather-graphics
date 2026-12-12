@@ -95,15 +95,30 @@ def sample(now, tz):
 
 
 def _south(deg, cfg):
-    lo, hi = cfg.get("sound_dirs") or (140, 235)  # SE ... SW: pushes water north up the sound
+    lo, hi = cfg.get("sound_dirs") or (140, 265)  # SE ... WSW: pushes water north up the sound
     return deg is not None and lo <= deg <= hi
 
 
 def windows(data, cfg):
-    """Runs of south wind >= sound_wind_min mph (gaps up to 2 h bridged), at least sound_min_hours long."""
-    need, min_h = cfg.get("sound_wind_min", 15), cfg.get("sound_min_hours", 4)
+    """Runs of south-to-west wind: starts at >= sound_wind_min mph and carries on while it stays >= sound_wind_keep mph
+    (gaps up to 2 h bridged), at least sound_min_hours long.  Calibrated on the 26-28 Nov 2026 event (Back Bay gauge
+    BGCV2 peaked 2.08 ft, minor flooding, ~12 h after the SW wind eased)."""
+    need, keep, min_h = cfg.get("sound_wind_min", 15), cfg.get("sound_wind_keep", 12), cfg.get("sound_min_hours", 4)
     hrs = data.get("hours") or []
-    flags = [_south(h["deg"], cfg) and (h["wind"] or 0) >= need for h in hrs]
+    strong = [_south(h["deg"], cfg) and (h["wind"] or 0) >= need for h in hrs]
+    weak = [_south(h["deg"], cfg) and (h["wind"] or 0) >= keep for h in hrs]
+    flags = [False] * len(hrs)
+    i = 0
+    while i < len(hrs):  # a run of >= keep mph hours counts when it holds at least one >= need mph hour
+        if not weak[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(hrs) and weak[j + 1]:
+            j += 1
+        if any(strong[i:j + 1]):
+            flags[i:j + 1] = [True] * (j + 1 - i)
+        i = j + 1
     for i in range(1, len(flags) - 1):  # bridge lulls of 1-2 hours inside a run
         if not flags[i] and flags[i - 1]:
             k = next((k for k in range(i, min(i + 3, len(flags))) if flags[k]), None)
@@ -134,7 +149,7 @@ def windows(data, cfg):
             hi0 = start + (end - start) * 0.4  # water keeps rising while the wind blows; highest late in the run
             out.append({"start": start, "end": end, "hours": dur, "peak": peak, "typical": typical, "gust": gust,
                         "deg": mean, "dir": DIRS[int(mean / 22.5 + 0.5) % 16], "level": lvl,
-                        "high_start": hi0, "high_end": end + timedelta(hours=cfg.get("sound_lag_hours", 2))})
+                        "high_start": hi0, "high_end": end + timedelta(hours=cfg.get("sound_lag_hours", 14))})
         i = j + 1
     return out
 
