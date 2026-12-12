@@ -261,7 +261,7 @@ Risk per south-wind window (`sound_dirs` 140-235°, at least `sound_wind_min` 15
 6+ hours (or 20+ for 18+). Wind comes from the NWS hourly forecast over Back Bay (`sound_point`), or the KORF forecast
 if that point fails. Only made when a window is forecast (`"sound_flood_always": true` to force). Also `_full` + `_big`.
 
-**Gauge trigger:** the Back Bay gauge (`sound_gauge`, default BGCV2) is a second trigger. If its latest reading or NWS forecast crest reaches Action (1.5 ft) the graphic shows Possible, Minor (1.8 ft) shows Likely, and Moderate (2.3 ft) or higher shows Expected, even with no strong south wind. This catches rain- and tide-driven floods that wind alone misses (e.g. Jul and Oct 2018). Set `sound_gauge` to `null` to turn it off.
+**Gauge (observed only):** BGCV2 has no official forecast, so the NWS wind forecast stays the main driver. The gauge (`sound_gauge`, default BGCV2) only (1) lifts a forecast wind window one level when the water is already at Action (`sound_gauge_boost`, 1.5 ft) and the window starts within 36 h, and (2) adds an "Observed now" row when the latest reading is already at Minor (`sound_gauge_standalone`, 1.8 ft) or higher. Set either to `null` to turn it off, or `sound_gauge` to `null` to ignore the gauge.
 
 ## Temperature crash (graphic key: `temp_drop`)
 
