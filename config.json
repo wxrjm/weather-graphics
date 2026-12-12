@@ -455,6 +455,7 @@
     140,
     235
   ],
+  "sound_arrow_opacity": 0.4,
   "sound_wind_min": 15,
   "sound_min_hours": 4,
   "sound_hours": 72,

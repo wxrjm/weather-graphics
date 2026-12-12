@@ -183,7 +183,7 @@ def _ramp(img, lo=110, hi=145):
     return img.point(lambda v: 0 if v <= lo else 255 if v >= hi else int((v - lo) * 255 / (hi - lo)))
 
 
-def _particles(lay, view, wind_deg, mph, seed=11):
+def _particles(lay, view, wind_deg, mph, seed=11, opacity=0.4):
     """Wind-stream particles: short glowing trails that flow with the wind, with an arrowhead at the front."""
     W_, H_ = lay.size
     w, e, s, n = view
@@ -218,7 +218,9 @@ def _particles(lay, view, wind_deg, mph, seed=11):
             d.polygon([(hx + math.cos(a) * hs, hy + math.sin(a) * hs),
                        (hx + math.cos(a + 2.5) * hs * 0.8, hy + math.sin(a + 2.5) * hs * 0.8),
                        (hx + math.cos(a - 2.5) * hs * 0.8, hy + math.sin(a - 2.5) * hs * 0.8)], fill=(*col, 235))
-    lay.alpha_composite(ov.filter(ImageFilter.GaussianBlur(z(0.4))))
+    ov = ov.filter(ImageFilter.GaussianBlur(z(0.4)))
+    ov.putalpha(ov.getchannel("A").point(lambda v: int(v * opacity)))  # faint so the flood shading stays the focus
+    lay.alpha_composite(ov)
 
 
 def sound_map(pw, ph, cfg, view, level, wind_deg, mph):
@@ -272,7 +274,7 @@ def sound_map(pw, ph, cfg, view, level, wind_deg, mph):
     lay.alpha_composite(b_layer)
     # wind
     if wind_deg is not None:
-        _particles(lay, view, wind_deg, mph or 15)
+        _particles(lay, view, wind_deg, mph or 15, opacity=cfg.get("sound_arrow_opacity", 0.4))
     # labels
     d = ImageDraw.Draw(lay, "RGBA")
     for name, la, lo, kind in cfg.get("sound_places") or PLACES:
