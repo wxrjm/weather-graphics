@@ -36,7 +36,7 @@ LEVELS = {  # level: (head value, banner, color)
     0: ("NO FLOODING EXPECTED", "No south-wind flooding expected", (70, 86, 112)),
     1: ("FLOODING POSSIBLE", "Minor sound-side flooding possible", (240, 205, 60)),
     2: ("FLOODING LIKELY", "Sound-side flooding likely", (245, 150, 40)),
-    3: ("SIGNIFICANT FLOODING", "Significant sound-side flooding", (228, 60, 60)),
+    3: ("EXPECTED FLOODING", "Expected sound-side flooding", (228, 60, 60)),
 }
 DIRS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
 
@@ -183,7 +183,7 @@ def _ramp(img, lo=110, hi=145):
     return img.point(lambda v: 0 if v <= lo else 255 if v >= hi else int((v - lo) * 255 / (hi - lo)))
 
 
-def _particles(lay, view, wind_deg, mph, seed=11, opacity=0.4):
+def _particles(lay, view, wind_deg, mph, seed=11, opacity=0.4, spacing=110):
     """Wind-stream particles: short glowing trails that flow with the wind, with an arrowhead at the front."""
     W_, H_ = lay.size
     w, e, s, n = view
@@ -192,7 +192,7 @@ def _particles(lay, view, wind_deg, mph, seed=11, opacity=0.4):
     d = ImageDraw.Draw(ov)
     to = math.radians((wind_deg + 180) % 360)  # direction the air moves toward
     ux, uy = math.sin(to), -math.cos(to)        # screen: +x east, +y south
-    sp = z(64)
+    sp = z(spacing)  # grid spacing between arrows: bigger = fewer
     length = z(70 + min(80, max(0, mph - 10) * 4))
     col = (214, 236, 255)
     for gy in range(-1, int(H_ / sp) + 2):
@@ -274,7 +274,7 @@ def sound_map(pw, ph, cfg, view, level, wind_deg, mph):
     lay.alpha_composite(b_layer)
     # wind
     if wind_deg is not None:
-        _particles(lay, view, wind_deg, mph or 15, opacity=cfg.get("sound_arrow_opacity", 0.4))
+        _particles(lay, view, wind_deg, mph or 15, opacity=cfg.get("sound_arrow_opacity", 0.4), spacing=cfg.get("sound_arrow_spacing", 110))
     # labels
     d = ImageDraw.Draw(lay, "RGBA")
     for name, la, lo, kind in cfg.get("sound_places") or PLACES:

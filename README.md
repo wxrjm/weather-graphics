@@ -255,7 +255,7 @@ Pungo/Creeds, Knotts Island and Carova (there's no tide in the sound; the wind d
   hourly wind timeline with direction arrows; south-wind hours are colored by risk.
 
 Risk per south-wind window (`sound_dirs` 140-235°, at least `sound_wind_min` 15 mph for `sound_min_hours` 4+ hours):
-**Possible** = shorter or lighter runs · **Likely** = 20+ mph for 6+ hours (or 15+ for 12+) · **Significant** = 25+ mph for
+**Possible** = shorter or lighter runs · **Likely** = 20+ mph for 6+ hours (or 15+ for 12+) · **Expected** = 25+ mph for
 6+ hours (or 20+ for 18+). Wind comes from the NWS hourly forecast over Back Bay (`sound_point`), or the KORF forecast
 if that point fails. Only made when a window is forecast (`"sound_flood_always": true` to force). Also `_full` + `_big`.
 
