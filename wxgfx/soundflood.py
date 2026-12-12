@@ -69,7 +69,7 @@ def fetch(cfg, now, tz, pkg, debug=False):
                 continue
             hours.append({"t": t, "wind": ws, "gust": grid.value_at("windGust", t), "deg": grid.value_at("windDirection", t)})
         if hours:
-            return {"hours": hours, "where": "NWS forecast over Back Bay"}
+            return {"hours": hours, "where": "NWS forecast over Back Bay", "gauge": gauge_fetch(cfg, now, tz, debug)}
         raise RuntimeError("no hourly winds")
     except Exception as e:
         if debug:
@@ -78,7 +78,52 @@ def fetch(cfg, now, tz, pkg, debug=False):
     for h in (pkg.get("wind_hourly") or [])[:cfg.get("sound_hours", 72)]:
         hours.append({"t": datetime.fromisoformat(h["time"]).astimezone(tz), "wind": h.get("wind"), "gust": h.get("gust"),
                       "deg": _deg(h.get("dir"))})
-    return {"hours": hours, "where": "NWS forecast (Norfolk airport)"}
+    return {"hours": hours, "where": "NWS forecast (Norfolk airport)", "gauge": gauge_fetch(cfg, now, tz, debug)}
+
+
+def gauge_fetch(cfg, now, tz, debug=False):
+    """Back Bay gauge (BGCV2, Beggars Bridge Creek) from NWPS: second trigger beside the wind rules.  None if unreachable."""
+    lid = cfg.get("sound_gauge", "BGCV2")
+    if not lid:
+        return None
+    try:
+        from . import rivers
+        ua = cfg["user_agent"]
+        meta = rivers._get(f"{rivers.NWPS}/{lid}", ua)
+        sf = rivers._get(f"{rivers.NWPS}/{lid}/stageflow", ua)
+        g = rivers.build_gauge({"lid": lid}, meta, sf, now, tz)
+        if debug:
+            print(f"   [sound] gauge {lid}: now {g and g['now']}, crest {g and g['crest']}")
+        return g
+    except Exception as e:
+        print(f"  ! sound-side gauge {lid}: {e}")
+        return None
+
+
+def gauge_window(g, cfg, now):
+    """A flood window from the gauge alone: the higher of the latest observed stage and the forecast crest, scored on the
+    gauge's own NWS stages (action 1.5 / minor 1.8 / moderate 2.3 ft).  Level 1 = action, 2 = minor, 3 = moderate or higher."""
+    if not g or not g.get("stages"):
+        return None
+    st = g["stages"]
+    pts = [p for p in (g.get("observed") or [])[-6:]] + [p for p in (g.get("forecast") or []) if p[0] >= now]
+    if not pts:
+        return None
+    top = max(pts, key=lambda p: p[1])
+    v = top[1]
+    cat = None
+    lvl = 0
+    for k, n in (("action", 1), ("minor", 2), ("moderate", 3), ("major", 3)):
+        if st.get(k) is not None and v >= st[k]:
+            cat, lvl = k, n
+    if not lvl:
+        return None
+    fc_pts = [p for p in (g.get("forecast") or []) if p[0] >= now and st.get("action") is not None and p[1] >= st["action"]]
+    end = max([p[0] for p in fc_pts] + [top[0], now]) + timedelta(hours=2)
+    latest = (g.get("observed") or [(now, v)])[-1]
+    return {"start": now, "end": end, "hours": 0, "peak": 0, "typical": 0, "gust": 0, "deg": None, "dir": "", "level": lvl,
+            "high_start": now, "high_end": end, "gauge": True, "stage": v, "cat": cat, "now_stage": latest[1],
+            "name": g.get("name") or "Back Bay gauge"}
 
 
 def sample(now, tz):
@@ -91,7 +136,11 @@ def sample(now, tz):
         wind = 7 + 19 * peak + 2 * math.sin(i / 3)
         deg = 200 - 25 * peak + (40 if i < 12 else 0) + (70 if i > 48 else 0)
         hours.append({"t": t, "wind": wind, "gust": wind * 1.4 + 3, "deg": deg % 360})
-    return {"hours": hours, "where": "SAMPLE"}
+    t_now = t0 - timedelta(hours=1)
+    stg = {"action": 1.5, "minor": 1.8, "moderate": 2.3, "major": 2.5}
+    obs = [(t_now - timedelta(hours=6 - k), 1.2 + 0.1 * k) for k in range(7)]
+    fc = [(t_now + timedelta(hours=6 * k), 1.8 + 0.15 * k) for k in range(1, 5)]
+    return {"hours": hours, "where": "SAMPLE", "gauge": {"stages": stg, "observed": obs, "forecast": fc, "name": "Back Bay"}}
 
 
 def _south(deg, cfg):
@@ -355,7 +404,7 @@ def _timeline(cv, box, data, wins, cfg, tz):
     yv = lambda v: bot - (v / vmax) * (bot - top - 26)
     cv.line([(x, yv(need)), (x + w, yv(need))], (255, 255, 255, 70), 1.5)
     cv.text(x + w, yv(need) - 4, f"{need} MPH", 13, "bold", C["muted"], anchor="rs")
-    lvl_of = lambda hh: next((wn["level"] for wn in wins if wn["start"] <= hh["t"] < wn["end"]), 0)
+    lvl_of = lambda hh: next((wn["level"] for wn in wins if not wn.get("gauge") and wn["start"] <= hh["t"] < wn["end"]), 0)
     for i, hh in enumerate(hrs):
         v = hh["wind"] or 0
         lv = lvl_of(hh)
@@ -378,11 +427,16 @@ def sound_flood(pkg, cfg):
         return None
     tz = ZoneInfo(cfg["timezone"])
     wins = windows(data, cfg)
+    gw = gauge_window(data.get("gauge"), cfg, datetime.fromisoformat(pkg["issued"]).astimezone(tz) if pkg.get("issued") else datetime.now(tz))
+    if gw:
+        print(f"  - sound_flood: gauge trigger {gw['cat']} ({gw['stage']:.2f} ft) -> level {gw['level']}")
+        wins = sorted(wins + [gw], key=lambda wn: wn["start"])
     if not wins and not cfg.get("sound_flood_always"):
         print("  - sound_flood: no strong south winds in the forecast, skipped")
         return None
     level = max([wn["level"] for wn in wins] + [0])
-    main = max(wins, key=lambda wn: (wn["level"], wn["typical"], wn["hours"])) if wins else None
+    wwins = [wn for wn in wins if not wn.get("gauge")]
+    main = max(wwins, key=lambda wn: (wn["level"], wn["typical"], wn["hours"])) if wwins else None
     head, banner, col = LEVELS[level]
     if main:
         wdeg, wmph = main["deg"], main["typical"]
@@ -396,6 +450,9 @@ def sound_flood(pkg, cfg):
                    f"{' gusting to ' + str(_mph(main['gust'])) if main['gust'] else ''} {_range(main['start'], main['end']).lower().replace('–', 'to')} "
                    "will push Currituck Sound water north into Back Bay. Low roads and yards on the sound side of "
                    "Sandbridge, Back Bay, Knotts Island and Carova can flood.")
+    elif gw:
+        meaning = (f"The Back Bay gauge is {gw['now_stage']:.1f} ft, with a high of {gw['stage']:.1f} ft ({gw['cat']} stage). "
+                   "Low roads and yards on the sound side of Sandbridge, Back Bay, Knotts Island and Carova can flood.")
     else:
         meaning = "No long stretch of strong south wind is forecast, so water shouldn't pile up in Back Bay."
     cv = Canvas(cfg)
@@ -441,6 +498,11 @@ def sound_flood(pkg, cfg):
         cv.rect(cx, cy, 8, rh, (*c, 255), r=4)
         cv.text(cx + 22, cy + rh * 0.34, _range(wn["high_start"], wn["high_end"]), 22 if not compact else 19, "bold",
                 anchor="lm", maxw=cw - 40)
+        if wn.get("gauge"):
+            cv.text(cx + 22, cy + rh * 0.74, f"Back Bay gauge {wn['stage']:.1f} ft ({wn['cat']} stage)  ·  "
+                    f"{LEVELS[wn['level']][1].lower().replace('sound-side flooding', 'flooding')}", 16 if not compact else 14,
+                    "medium", C["muted"], anchor="lm", maxw=cw - 40)
+            continue
         cv.text(cx + 22, cy + rh * 0.74, f"{wn['dir']} wind {_mph(wn['typical'])} mph, gusts {_mph(wn['gust'])}  ·  "
                 f"{LEVELS[wn['level']][1].lower().replace('sound-side flooding', 'flooding')}", 16 if not compact else 14,
                 "medium", C["muted"], anchor="lm", maxw=cw - 40)
@@ -449,7 +511,7 @@ def sound_flood(pkg, cfg):
         _timeline(cv, (px + 26, yy + 6, pw_ - 52, py + ph_ - yy - 20), data, wins, cfg, tz)
     src = "SAMPLE DATA" if data.get("where") == "SAMPLE" else f"{data.get('where', 'NWS forecast')}"
     cv.footer(pkg, source=f"{src} · shoreline © OpenStreetMap contributors")
-    rows = [(_range(wn["high_start"], wn["high_end"]), LEVELS[wn["level"]][2], f"{wn['dir']} {_mph(wn['typical'])} MPH")
+    rows = [(_range(wn["high_start"], wn["high_end"]), LEVELS[wn["level"]][2], (f"GAUGE {wn['stage']:.1f} FT" if wn.get("gauge") else f"{wn['dir']} {_mph(wn['typical'])} MPH"))
             for wn in wins[:4]]
     fullscreen.attach(cv, title=title, subtitle=subtitle,
                       map_fn=lambda pw, ph, view: sound_map(pw, ph, cfg, view, level, wdeg, wmph),
