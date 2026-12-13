@@ -15,7 +15,7 @@ from .theme import C, Canvas, z
 
 TYPES = {  # ptype -> (fill rgb, label)
     "rain": ((62, 196, 104), "RAIN"),
-    "tstorm": ((253, 149, 0), "STORMS"),
+    "tstorm": ((36, 160, 76), "STORMS"),
     "snow": ((4, 233, 231), "SNOW"),
     "mix": ((222, 98, 224), "WINTRY MIX"),
     "ice": ((255, 110, 190), "FREEZING RAIN"),
