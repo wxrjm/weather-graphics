@@ -65,7 +65,7 @@ def what_to_expect_impacts(pkg, cfg):
     if len(blocks) < 3:
         return None
     cells = _block_cells(pkg, cfg, tz, blocks)
-    lines = [("rain", "RAIN", (60, 165, 255)), ("wind", "WINDS", (240, 200, 70)), ("tide", "TIDES", (88, 200, 255))]
+    lines = [("rain", "RAIN", (62, 196, 104)), ("wind", "WINDS", (240, 200, 70)), ("tide", "TIDES", (88, 200, 255))]
     cv = Canvas(cfg)
     cv.header("WHAT TO EXPECT", f"RAIN  ·  WINDS  ·  TIDES  ·  {pkg['location']['area'].upper()}")
     M = cv.M

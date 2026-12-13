@@ -96,7 +96,7 @@ def seven_day(cv, cols, pkg):
             cv.text(x + W * 0.795, cy, "LOW", big * 0.4, "medium", C["muted"], anchor="mm")
         pop = c["pop"] or 0
         if pop >= 30:
-            _pill(cv, x + W - 78, cy, f"{pop}%", C["rain"], min(36, rh * 0.28))
+            _pill(cv, x + W - 78, cy, f"{pop}%", C["rainbar"], min(36, rh * 0.28))
     cv.footer(pkg)
     return cv
 
@@ -120,7 +120,7 @@ def hourly(cv, hrs, pkg):
         cv.text(cx0 + cw / 2, cy0 + ch * 0.74, f"{h['temp']}°", min(100, ch * 0.24), "bold", anchor="mm")
         pop = h.get("pop") or 0
         if pop >= 30:
-            _pill(cv, cx0 + cw / 2, cy0 + ch * 0.9, f"{pop}% RAIN", C["rain"], min(30, ch * 0.07))
+            _pill(cv, cx0 + cw / 2, cy0 + ch * 0.9, f"{pop}% RAIN", C["rainbar"], min(30, ch * 0.07))
     cv.footer(pkg)
     return cv
 

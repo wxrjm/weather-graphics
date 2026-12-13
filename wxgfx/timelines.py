@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from .theme import C, Canvas, z
 
 TYPES = {  # ptype -> (fill rgb, label)
-    "rain": ((60, 165, 255), "RAIN"),
+    "rain": ((62, 196, 104), "RAIN"),
     "tstorm": ((253, 149, 0), "STORMS"),
     "snow": ((4, 233, 231), "SNOW"),
     "mix": ((222, 98, 224), "WINTRY MIX"),
@@ -353,7 +353,7 @@ def what_to_expect(pkg, cfg):
     present = {k for c in cells for k in c}
     if not present:
         return None
-    lines = [("rain", "RAIN", (60, 165, 255))]
+    lines = [("rain", "RAIN", (62, 196, 104))]
     if "tstorm" in present:
         lines.append(("tstorm", "STORMS", (253, 149, 0)))
     lines += [("mix", "WINTRY MIX", (222, 98, 224)), ("snow", "SNOW", (4, 233, 231))]

@@ -191,7 +191,7 @@ def _week_strip(cv, box, pkg):
         cv.text(cx, y + h * 0.63, f"{d['high']}°", 52 if not cv.tall else 48, "bold", anchor="mm")
         cv.text(cx, y + h * 0.78, f"{d['low']}°", 32, "medium", C["muted"], anchor="mm")
         pop = d["pop"] or 0
-        cv.text(cx, y + h * 0.92, f"{pop}%" if pop >= 20 else "—", 34, "bold", C["rain"] if pop >= 20 else C["muted"], anchor="mm")
+        cv.text(cx, y + h * 0.92, f"{pop}%" if pop >= 20 else "—", 34, "bold", C["rainbar"] if pop >= 20 else C["muted"], anchor="mm")
 
 
 def _card(cv, box, num, kind, title, text):

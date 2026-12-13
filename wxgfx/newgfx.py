@@ -763,7 +763,7 @@ def _table(cfg, pkg, d, today, rows):
 
 
 # =============================================================== 4) RAIN TIMING STRIP
-INTENSITY = [(0.0, (110, 128, 160), "DRY"), (0.005, (150, 200, 244), "LIGHT"), (0.05, (66, 138, 224), "MODERATE"),
+INTENSITY = [(0.0, (110, 128, 160), "DRY"), (0.005, (126, 220, 140), "LIGHT"), (0.05, (40, 176, 76), "MODERATE"),
              (0.15, (253, 149, 0), "HEAVY"), (0.30, (230, 40, 50), "VERY HEAVY")]
 
 
@@ -823,14 +823,14 @@ def _rain_chart(pkg, cfg, rows, title, sub, window):
     if wet:
         start, end = wet[0]["t"], wet[-1]["t"]
         peak = max(rows, key=lambda r: (r["q"], r["pop"]))
-        tiles = [("RAIN STARTS", fmt(start) if start > rows[0]["t"] else "NOW", (88, 170, 255)),
-                 ("RAIN ENDS", fmt(end) if end < rows[-1]["t"] else "AFTER THIS WINDOW", (88, 170, 255)),
+        tiles = [("RAIN STARTS", fmt(start) if start > rows[0]["t"] else "NOW", (62, 196, 104)),
+                 ("RAIN ENDS", fmt(end) if end < rows[-1]["t"] else "AFTER THIS WINDOW", (62, 196, 104)),
                  ("WETTEST HOUR", fmt(peak["t"]), (253, 149, 0)),
                  (f"{len(rows)}-HR RAIN TOTAL" if window else "EVENT RAIN TOTAL", f'{total:.2f}"' if total >= 0.01 else "TRACE", (4, 233, 231))]
         summary = (f"Rain is most likely from {fmt(start)} to {fmt(end)}"
                    + (f", with the heaviest rain around {fmt(peak['t'])}." if peak["q"] >= 0.02 else "."))
     else:
-        tiles = [("RAIN CHANCE", f"{max(r['pop'] for r in rows)}% MAX", (88, 170, 255)), ("RAIN STARTS", "NONE EXPECTED", (88, 170, 255)),
+        tiles = [("RAIN CHANCE", f"{max(r['pop'] for r in rows)}% MAX", (62, 196, 104)), ("RAIN STARTS", "NONE EXPECTED", (62, 196, 104)),
                  ("WETTEST HOUR", "--", (253, 149, 0)), (f"{len(rows)}-HR RAIN TOTAL", "0.00\"", (4, 233, 231))]
         summary = f"No meaningful rain is expected over the next {len(rows)} hours."
     # longest dry stretch

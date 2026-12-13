@@ -394,10 +394,10 @@ def yesterday(pkg, cfg):
                       _dep(dep) + (f" ({r['normal']:.0f}°)" if r.get("normal") is not None else ""), rec, col))
     items.append(("RAINFALL", _in(pd.get("obs")), f"NORMAL {_in(pd.get('normal'))}",
                   f"RECORD {pd['record']:.2f}\" ({pd['record_year']})" if pd.get("record") else None,
-                  (88, 170, 255) if (pd.get("obs") or 0) > 0 else C["rule"]))
+                  (62, 196, 104) if (pd.get("obs") or 0) > 0 else C["rule"]))
     if pm:
         items.append(("MONTH TO DATE", _in(pm.get("obs")), _dep(pm.get("departure"), '"'),
-                      f"NORMAL {_in(pm.get('normal'))}", (88, 170, 255)))
+                      f"NORMAL {_in(pm.get('normal'))}", (62, 196, 104)))
     cols = 2 if cv.tall else len(items)
     if not cv.tall:  # shorter columns: no dead space under the tiles
         hh = min(h, 360)
@@ -419,7 +419,7 @@ def _bar_pair(cv, box, title, obs, normal, dep):
     gap = min(90, w * 0.12)
     base = y + h - 150  # bottom of the columns
     ctop = y + 140  # tallest column reaches here (value label sits above it)
-    for i, (lab, v, col) in enumerate((("OBSERVED", obs, (88, 170, 255)), ("NORMAL", normal, (176, 190, 212)))):
+    for i, (lab, v, col) in enumerate((("OBSERVED", obs, (62, 196, 104)), ("NORMAL", normal, (176, 190, 212)))):
         cx = x + w / 2 + (i - 0.5) * (col_w + gap)
         bx = cx - col_w / 2
         cv.rect(bx, ctop - 20, col_w, base - ctop + 20, (255, 255, 255, 16), r=12)  # empty track
@@ -630,7 +630,7 @@ def weekend(pkg, cfg):
             draw_icon(cv, p["icon"], qx + qw / 2, qy + qh * 0.42, min(qw * 0.55, qh * 0.4), night=p["label"] == "EVENING")
             cv.text(qx + qw / 2, qy + qh * 0.78, f"{p['temp']}°", min(48, qh * 0.14), "bold", anchor="ms")
             if (p["pop"] or 0) >= 20:
-                cv.text(qx + qw / 2, qy + qh * 0.92, f"{p['pop']}% RAIN", min(20, qh * 0.06), "bold", C["rain"], anchor="ms")
+                cv.text(qx + qw / 2, qy + qh * 0.92, f"{p['pop']}% RAIN", min(20, qh * 0.06), "bold", C["rainbar"], anchor="ms")
         ty = py0 + ph + 26 * s
         cv.text(bx + 34, ty, "GOOD FOR", 20 * s, "bold", C["muted"], anchor="lt")
         tx, ty2 = bx + 34, ty + 34 * s

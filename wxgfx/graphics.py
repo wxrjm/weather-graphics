@@ -55,8 +55,8 @@ def seven_day(pkg, cfg):
         cv.paragraph(cx, top + 565, c["cond"], 27, "medium", cw - 26, max_lines=3, anchor="ma", lh=1.2)
         pop = c["pop"] or 0
         if pop >= 20:
-            cv.text(cx, top + h - 34, f"{pop}%", 40, "bold", C["rain"], anchor="ms")
-            cv.text(cx, top + h - 80, "RAIN", 20, "medium", C["rain"], anchor="ms")
+            cv.text(cx, top + h - 34, f"{pop}%", 40, "bold", C["rainbar"], anchor="ms")
+            cv.text(cx, top + h - 80, "RAIN", 20, "medium", C["rainbar"], anchor="ms")
         else:
             cv.text(cx, top + h - 34, "—", 40, "bold", C["muted"], anchor="ms")
     cv.footer(pkg)
@@ -88,8 +88,8 @@ def _seven_day_rows(cv, cols, pkg):
         cv.paragraph(tx, y, c["cond"], min(27, rh * 0.2), "medium", tw, max_lines=2, lh=1.18,
                      valign="middle", box_h=rh)
         if pop >= 20:
-            cv.text(M + W - 22, cy + rh * 0.02, f"{pop}%", min(36, rh * 0.27), "bold", C["rain"], anchor="rs")
-            cv.text(M + W - 22, cy + rh * 0.24, "RAIN", min(18, rh * 0.14), "medium", C["rain"], anchor="rs")
+            cv.text(M + W - 22, cy + rh * 0.02, f"{pop}%", min(36, rh * 0.27), "bold", C["rainbar"], anchor="rs")
+            cv.text(M + W - 22, cy + rh * 0.24, "RAIN", min(18, rh * 0.14), "medium", C["rainbar"], anchor="rs")
     cv.footer(pkg)
     return cv
 
@@ -376,14 +376,14 @@ def rain_totals(pkg, cfg):
         y = bot - q / vmax * (bot - top)
         if q >= 0.01:
             bx, bw = cx - slot * 0.3, slot * 0.6
-            cv.rect(bx, y, bw, bot - y, (*C["rain"], 120 if est else 255), r=6)
+            cv.rect(bx, y, bw, bot - y, (*C["rainbar"], 120 if est else 255), r=6)
             if est:  # diagonal stripes = model guidance
-                cv.d.rounded_rectangle([z(bx), z(y), z(bx + bw), z(bot)], radius=z(6), outline=(*C["rain"], 255), width=z(2))
+                cv.d.rounded_rectangle([z(bx), z(y), z(bx + bw), z(bot)], radius=z(6), outline=(*C["rainbar"], 255), width=z(2))
                 k = 0
                 while k < bw + (bot - y):
                     a = (bx + max(0, k - (bot - y)), bot - min(k, bot - y))
                     b = (bx + min(k, bw), bot - max(0, k - bw))
-                    cv.line([a, b], (*C["rain"], 200), 2)
+                    cv.line([a, b], (*C["rainbar"], 200), 2)
                     k += 18
         label = (f'{q:.2f}"' if q >= 0.01 else "DRY") + ("*" if est else "")
         cv.text(cx, y - 14, label, fs[2], "bold", anchor="ms", stroke=2)
@@ -439,8 +439,14 @@ def hourly(pkg, cfg):
         pv = h.get("pop") or 0
         if pv >= 10:
             bh = pv / 100 * (p_bot - p_top)
-            cv.rect(pts[i][0] - step * 0.35, p_bot - bh, step * 0.7, bh, (*C["rain"], 200), r=3)
+            cv.rect(pts[i][0] - step * 0.35, p_bot - bh, step * 0.7, bh, (*C["rainbar"], 230), r=3)
     cv.line(pts, C["rule"], 5)
+    for i, h in enumerate(hrs):  # a tick for every hour on the rain panel, plus a dot on the line for the in-between hours
+        x, y = pts[i]
+        major = i % 3 == 0
+        cv.line([(x, p_bot), (x, p_bot + (14 if major else 8))], (255, 255, 255, 200 if major else 120), 2.5 if major else 1.8)
+        if not major:
+            cv.rect(x - 4, y - 4, 8, 8, C["rule"], r=4)
     for i, h in enumerate(hrs):
         x, y = pts[i]
         if i % 3 == 0:
@@ -450,7 +456,7 @@ def hourly(pkg, cfg):
             draw_icon(cv, h["icon"], x, icon_y, 86 if not cv.tall else 72, night=not (7 <= hr < 19))
             cv.text(x, lab_y, h["label"], 30 if not cv.tall else 25, "bold", anchor="ms")
             if (h.get("pop") or 0) >= 20:
-                cv.text(x, p_top + 42, f"{h['pop']}%", 24 if not cv.tall else 21, "bold", C["rain"], anchor="ms")
+                cv.text(x, p_top + 42, f"{h['pop']}%", 24 if not cv.tall else 21, "bold", C["rainbar"], anchor="ms")
     cv.footer(pkg)
     return cv
 
