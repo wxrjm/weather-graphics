@@ -73,8 +73,8 @@ def precip_timeline(pkg, cfg):
     x = x0
     while x < x1:
         v, r = curve(x + 1)
-        if _wet(r):
-            col, _ = TYPES[r["pt"]]
+        col, _ = TYPES[r["pt"]] if (_wet(r) and r["pt"] in TYPES) else TYPES["rain"]  # fill the whole area under the curve
+        if v > 0:
             cv.rect(x, yv(v), 3.2, y1 - yv(v), (*col, 175))
         x += 2
     # the curve itself
