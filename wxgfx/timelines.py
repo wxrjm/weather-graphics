@@ -105,6 +105,12 @@ def precip_timeline(pkg, cfg):
             cv.d.polygon([(z(a_), z(b_)) for a_, b_ in tri], fill=(255, 255, 255, 235))
             cv.text(mid, top + 80, "!", 54, "bold", TYPES[k][0], anchor="ms")
             cv.text(mid, top + 128, ("Freezing Rain" if k == "ice" else "Wintry Mix") + " Possible", 32 if not cv.tall else 26, "bold", TYPES[k][0], stroke=3, anchor="mm")
+    # a tick for every hour (longer every 3 h), labels every 6 h
+    for i, r in enumerate(rows):
+        xx = x0 + i * step
+        if r["t"].hour % 6:
+            maj = r["t"].hour % 3 == 0
+            cv.line([(xx, y1), (xx, y1 + (11 if maj else 7))], (255, 255, 255, 190 if maj else 120), 2.4 if maj else 1.8)
     # time labels every 6 hours
     for i, r in enumerate(rows):
         if r["t"].hour % 6 == 0:

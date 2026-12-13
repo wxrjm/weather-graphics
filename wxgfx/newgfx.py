@@ -878,8 +878,10 @@ def _rain_chart(pkg, cfg, rows, title, sub, window):
             if not soc or i > 0 or left >= 9:  # skip a first-day label that would collide with the next one
                 cv.text(x + 8, py1 + 46, r["t"].strftime("%a").upper() if soc else r["t"].strftime("%a %b ").upper() + str(r["t"].day),
                         30 if soc else 20, "bold", anchor="lt")
+        major = r["t"].hour % (6 if soc else 3) == 0
+        cv.line([(x + bw / 2, py1), (x + bw / 2, py1 + (14 if major else 9))], (255, 255, 255, 230 if major else 160), 2.4 if major else 2)
         if r["t"].hour % (6 if soc else 3) == 0:
-            cv.text(x + bw / 2, py1 + 8, r["t"].strftime("%I%p").lstrip("0").lower().replace("m", ""), 26 if soc else 17, "bold",
+            cv.text(x + bw / 2, py1 + 8 + 10, r["t"].strftime("%I%p").lstrip("0").lower().replace("m", ""), 26 if soc else 17, "bold",
                     C["muted"], anchor="mt")
     # legend + summary
     if soc:
