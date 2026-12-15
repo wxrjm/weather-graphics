@@ -779,7 +779,8 @@ def _rain_rows(pkg, cfg, n=None):
     tz = _tz(cfg)
     hrs = (pkg.get("hourly_ext") or [])
     hrs = hrs[:n] if n else hrs
-    return [{"t": datetime.fromisoformat(h["time"]).astimezone(tz), "pop": h.get("pop") or 0, "q": h.get("qpf") or 0.0} for h in hrs]
+    return [{"t": datetime.fromisoformat(h["time"]).astimezone(tz), "pop": h.get("pop") or 0, "q": h.get("qpf") or 0.0,
+             "icon": h.get("icon") or "cloudy"} for h in hrs]
 
 
 def rain_timing_graphic(pkg, cfg):
@@ -859,19 +860,29 @@ def _rain_chart(pkg, cfg, rows, title, sub, window):
     top_ = (ty if soc else ty + 122) if show_top else 160  # no top-line info: chart moves up under the title
     cx, cy, cw, ch = cv.M, top_, cv.W - 2 * cv.M, cv.H - top_ - (215 if soc else 150)
     cv.rect(cx, cy, cw, ch, C["panel"], r=16)
-    px0, px1, py0, py1 = cx + (110 if soc else 90), cx + cw - 30, cy + 30, cy + ch - (80 if soc else 70)
+    n = len(rows)
+    # weather icons + rain chance labels along the top: every hour wide, every 3 hours on social sizes
+    step_i = 3 if soc else 2
+    isz = 46 if soc else 46  # icon size
+    px0, px1, py1 = cx + (110 if soc else 90), cx + cw - 30, cy + ch - (80 if soc else 70)
+    py0 = cy + 24 + isz + (46 if soc else 30)  # room above the 100% line for the icon row and the labels on the tallest bars
     for p_ in (0, 25, 50, 75, 100) if not soc else (0, 50, 100):
         yy = py1 - (py1 - py0) * p_ / 100
         cv.line([(px0, yy), (px1, yy)], (255, 255, 255, 40 if p_ else 90), 1.2)
         cv.text(px0 - 14, yy, f"{p_}%", 28 if soc else 19, "bold", C["muted"], anchor="rm")
-    n = len(rows)
     bw = (px1 - px0) / n
+    from .icons import draw_icon
+    tags = []  # rain-chance labels sit above their bars; drawn last so no neighbouring bar covers them
     for i, r in enumerate(rows):
         x = px0 + i * bw
         h = (py1 - py0) * r["pop"] / 100
         lab, col = _intensity(r["q"])[2], _intensity(r["q"])[1]
         if r["pop"]:
             cv.rect(x + bw * 0.1, py1 - h, bw * 0.8, h, (*col, 255), r=min(6, bw * 0.3))
+        if i % step_i == 0:
+            night = not (7 <= r["t"].hour < 19)
+            draw_icon(cv, r["icon"], x + bw / 2, cy + 24 + isz / 2, isz, night)
+            tags.append((x + bw / 2, py1 - h - 6, f"{r['pop']}%"))
         if r["t"].hour == 0 or i == 0:  # day divider
             cv.line([(x, py0 - 6), (x, py1 + 40)], (255, 255, 255, 110), 1.5)
             left = (24 - r["t"].hour) % 24 if i == 0 else 24
@@ -883,6 +894,8 @@ def _rain_chart(pkg, cfg, rows, title, sub, window):
         if r["t"].hour % (6 if soc else 3) == 0:
             cv.text(x + bw / 2, py1 + 8 + 10, r["t"].strftime("%I%p").lstrip("0").lower().replace("m", ""), 26 if soc else 17, "bold",
                     C["muted"], anchor="mt")
+    for tx, ty_, tt in tags:
+        cv.text(tx, ty_, tt, 19 if soc else 16, "bold", C["text"], stroke=2, anchor="mb")
     # legend + summary
     if soc:
         cv.text(cv.W / 2, cv.H - 186, summary.split(".")[0] + ".", 34, "bold", anchor="mt", maxw=cv.W - 2 * cv.M)
