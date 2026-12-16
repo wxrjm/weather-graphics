@@ -373,7 +373,7 @@ def _snow_txt(v):
 
 
 def _map_graphic(field, bins, unit, title, subtitle, head_txt, meaning, rows, pkg, cfg, fmt_row, view=None, smooth=0,
-                 rows_title="LOCAL FORECAST", source=None, fs=None):
+                 rows_title="LOCAL FORECAST", source=None, fs=None, day=None, fs_day=None):
     """fs = optional (field, subtitle, head_txt, meaning): the Full Screen twin shows that field instead (e.g. the windiest day)."""
     cv = Canvas(cfg)
     cv.header(title, subtitle)
@@ -390,7 +390,8 @@ def _map_graphic(field, bins, unit, title, subtitle, head_txt, meaning, rows, pk
     for name, la, lo in cfg.get("outlook_points") or outlookmap.POINTS:
         v = _value_at(field, lo, la)
         side_rows.append((name, _bin(v or 0, bins), fmt_row(v)))
-    outlookmap._side(cv, px, py, pw_, ph_, head_col, cfg["location"].get("area", "Hampton Roads Area").upper(),
+    area = cfg["location"].get("area", "Hampton Roads Area").upper()
+    outlookmap._side(cv, px, py, pw_, ph_, head_col, f"{area}  ·  {day}" if day else area,
                      head_txt(hv), meaning(hv), side_rows, rows_title)
     src = ("SAMPLE DATA" + (f"  ·  {source.split('·')[-1].strip()}" if source and "Z RUN" in source else "")
            if "SAMPLE" in pkg.get("source", "") else (source or "National Weather Service (NDFD)"))
@@ -407,7 +408,7 @@ def _map_graphic(field, bins, unit, title, subtitle, head_txt, meaning, rows, pk
                       map_fn=lambda pw, ph, view: outlookmap.draw_map([], pw, ph, cfg, outline=False,
                                                                        painter=_cell_painter(field, bins, smooth=smooth, ramp=cfg.get('map_color_mode') == 'smooth'), view=view),
                       box=tuple(view or cfg.get("outlook_view") or outlookmap.VIEW_BOX),
-                      head_label=cfg["location"].get("area", "Hampton Roads Area").upper(), head_value=head_txt(hv),
+                      head_label=(f"{area}  ·  {fs_day or day}" if (fs_day or day) else area), head_value=head_txt(hv),
                       head_col=head_col, meaning=meaning(hv), rows=side_rows,
                       overlay=lambda c, x, y, mw_: _color_bar(c, x, y, lbins, unit, mw_), source=src,
                       legend_fn=lambda ext: _plotted_range(field, ext), legend_bins=bins, legend_unit=unit)
@@ -474,16 +475,18 @@ def ndfd_maps(pkg, cfg):
                                + (" Secure loose outdoor items." if v and v >= 35 else "")) if v is not None else "Wind data unavailable.")
         wd = windiest_day(data, key, cfg)
         title = "WIND FORECAST" if key == "wind" else "PEAK WIND GUSTS"
-        sub24 = f"{pre}{label}  ·  NEXT 24 HOURS  ·  NATIONAL WEATHER SERVICE"
-        subw = f"{pre}{label}  ·  WINDIEST DAY: {wd[1]}  ·  NATIONAL WEATHER SERVICE" if wd else None
+        _n = datetime.fromisoformat(pkg["issued"]).astimezone(tz)
+        _d = lambda t: f"{t.strftime('%a').upper()} {t.strftime('%b').upper()} {t.day}"
+        sub24 = f"NEXT 24 HOURS ({_d(_n)} – {_d(_n + timedelta(hours=24))})  ·  {pre}{label}  ·  NATIONAL WEATHER SERVICE"
+        subw = f"WINDIEST DAY: {wd[1]}  ·  {pre}{label}  ·  NATIONAL WEATHER SERVICE" if wd else None
         kw = dict(view=_wind_box(cfg), smooth=cfg.get("wind_smooth", 2))
         fmt = lambda v, rnd=rnd: f"{rnd(v)} mph" if v is not None else "--"
         # normal graphic: next 24 hours; its Full Screen twin: the windiest day of the period
         out.append((f"{key}_map", _map_graphic(f, WIND_BINS, "MPH", title, sub24, head, txt(None), None, pkg, cfg, fmt,
-                                               fs=(wd[0], subw, head, txt(wd[1])) if wd else None, **kw)))
+                                               fs=(wd[0], subw, head, txt(wd[1])) if wd else None, fs_day=wd[1] if wd else None, **kw)))
         if key == "gust" and wd:  # dedicated windiest-day gust map (normal + Full Screen)
             out.append(("gust_peak_map", _map_graphic(wd[0], WIND_BINS, "MPH", "PEAK WIND GUSTS", subw, head, txt(wd[1]),
-                                                      None, pkg, cfg, fmt, **kw)))
+                                                      None, pkg, cfg, fmt, day=wd[1], **kw)))
     return out or None
 
 
