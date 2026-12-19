@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weather Graphics Viewer</title>
+<!-- Weather Graphics Viewer — Created by Ricky Matthews (@wxrjm)
+     Put this file in the ROOT of the weather-graphics repo (next to index.html).
+     Picker:      https://wxrjm.github.io/weather-graphics/viewer.html
+     OBS source:  https://wxrjm.github.io/weather-graphics/viewer.html?g=wide/7-Day
+     Options:     &r=60 refresh seconds (0=off)  &fit=contain|cover|fill  &bg=black|transparent|#hex -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b1220;color:#e8eef8;font:14px/1.3 system-ui,Segoe UI,sans-serif}
+body.live{background:transparent;overflow:hidden;cursor:none}
+#stage{position:fixed;inset:0;display:none}
+body.live #stage{display:block}
+#stage img{position:absolute;inset:0;width:100%;height:100%}
+#picker{display:flex;flex-direction:column;height:100%}
+body.live #picker{display:none}
+header{padding:10px 14px;background:#111b30;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #223}
+header h1{font-size:17px;margin:0 8px 0 0}
+input,select,button{font:inherit;color:inherit;background:#1b2a48;border:1px solid #2e4270;border-radius:6px;padding:6px 10px}
+button{cursor:pointer}
+button.on{background:#2f6bff;border-color:#2f6bff}
+#grid{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start}
+.cat{grid-column:1/-1;font-weight:700;margin-top:8px;color:#8fb2ff}
+.card{padding:0;text-align:left;overflow:hidden;background:#142038}
+.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+body.post .card img{aspect-ratio:4/5}
+.card span{display:block;padding:6px 8px;font-size:12px}
+.card:hover{border-color:#6c9bff}
+#panel{position:fixed;right:0;bottom:0;left:0;background:#111b30;border-top:2px solid #2f6bff;padding:12px 14px;display:none;gap:10px;align-items:center;flex-wrap:wrap}
+#panel.show{display:flex}
+#panel img{height:64px;border-radius:4px}
+#link{flex:1;min-width:260px}
+</style>
+</head>
+<body>
+<div id="stage"><img id="a" alt=""></div>
+<div id="picker">
+  <header>
+    <h1>Weather Graphics → OBS</h1>
+    <button id="bWide" class="on">16:9 Wide</button>
+    <button id="bPost">4:5 Post</button>
+    <input id="q" type="search" placeholder="Search graphics…" size="26">
+    <select id="cat"><option value="">All categories</option></select>
+    <span id="count"></span>
+  </header>
+  <div id="grid">Loading graphics…</div>
+  <div id="panel">
+    <img id="pimg" alt="">
+    <b id="pname"></b>
+    <input id="link" readonly>
+    <button id="copy">Copy OBS link</button>
+    <button id="open">Preview fullscreen</button>
+    <span id="hint"></span>
+  </div>
+</div>
+<script>
+(function(){
+var P=new URLSearchParams(location.search), g=P.get('g');
+var base=location.href.split('?')[0].split('#')[0];
+var root=base.replace(/[^\/]*$/,'');           // folder this page lives in
+
+/* ---------- LIVE / FULLSCREEN MODE ---------- */
+if(g){
+  document.body.classList.add('live');
+  var bg=P.get('bg')||'transparent'; if(/^[0-9a-f]{3,8}$/i.test(bg)) bg='#'+bg;
+  document.body.style.background=bg;
+  var img=document.getElementById('a'); img.style.objectFit=P.get('fit')||'contain';
+  var ext=P.get('ext')||'png';
+  var url=root+'img/'+g.split('/').map(encodeURIComponent).join('/')+'.'+ext;
+  function load(first){
+    var n=new Image();
+    n.onload=function(){img.src=n.src};
+    n.src=url+'?t='+Date.now();
+  }
+  load(true);
+  var r=parseInt(P.get('r')||'60',10);
+  if(r>0) setInterval(load,r*1000);
+  return;
+}
+
+/* ---------- PICKER MODE ---------- */
+var items=[], fmt='wide';
+var $=function(i){return document.getElementById(i)};
+fetch(root+'index.html?t='+Date.now()).then(function(r){return r.text()}).then(function(html){
+  var d=new DOMParser().parseFromString(html,'text/html'), cat='';
+  d.querySelectorAll('h1,h2,h3,button.card').forEach(function(el){
+    if(el.tagName!=='BUTTON'){cat=el.textContent.replace(/\s*\d+\s*$/,'').trim();return}
+    var full=el.getAttribute('data-full')||''; var m=full.match(/^img\/(wide|post)\/(.+)\.(png|jpe?g)$/i);
+    if(!m)return;
+    items.push({f:m[1],name:m[2],ext:m[3],cat:cat,thumb:root+'thumb/'+m[1]+'/'+encodeURIComponent(m[2])+'.jpg'});
+  });
+  if(!items.length) $('grid').textContent='Could not read the graphics list from index.html.';
+  render();
+}).catch(function(e){$('grid').textContent='Failed to load graphics list: '+e});
+
+function render(){
+  document.body.classList.toggle('post',fmt==='post');
+  var q=$('q').value.toLowerCase(), c=$('cat').value, grid=$('grid'); grid.innerHTML='';
+  var cats=[]; items.forEach(function(i){if(i.f===fmt&&cats.indexOf(i.cat)<0)cats.push(i.cat)});
+  var sel=$('cat'), cur=sel.value; sel.innerHTML='<option value="">All categories</option>'+cats.map(function(x){return '<option>'+x+'</option>'}).join(''); sel.value=cats.indexOf(cur)>=0?cur:''; c=sel.value;
+  var shown=0, last='';
+  items.filter(function(i){return i.f===fmt&&(!c||i.cat===c)&&(!q||i.name.toLowerCase().indexOf(q)>=0)}).forEach(function(i){
+    if(i.cat!==last){var h=document.createElement('div');h.className='cat';h.textContent=i.cat;grid.appendChild(h);last=i.cat}
+    var b=document.createElement('button');b.className='card';
+    b.innerHTML='<img loading="lazy" src="'+i.thumb+'"><span></span>';b.lastChild.textContent=i.name;
+    b.onclick=function(){pick(i)};grid.appendChild(b);shown++;
+  });
+  $('count').textContent=shown+' graphics';
+}
+var cur=null;
+function pick(i){
+  cur=i; var u=base+'?g='+i.f+'/'+encodeURIComponent(i.name).replace(/%20/g,'%20');
+  if(i.ext.toLowerCase()!=='png')u+='&ext='+i.ext;
+  $('panel').classList.add('show');$('pimg').src=i.thumb;$('pname').textContent=i.name;
+  $('link').value=u;
+  $('hint').textContent='OBS: Browser source · '+(i.f==='wide'?'1920×1080':'1080×1350');
+}
+$('copy').onclick=function(){$('link').select();navigator.clipboard?navigator.clipboard.writeText($('link').value):document.execCommand('copy');$('copy').textContent='Copied ✓';setTimeout(function(){$('copy').textContent='Copy OBS link'},1500)};
+$('open').onclick=function(){window.open($('link').value,'_blank')};
+$('bWide').onclick=function(){fmt='wide';$('bWide').classList.add('on');$('bPost').classList.remove('on');render()};
+$('bPost').onclick=function(){fmt='post';$('bPost').classList.add('on');$('bWide').classList.remove('on');render()};
+$('q').oninput=render;$('cat').onchange=render;
+})();
+</script>
+</body>
+</html>

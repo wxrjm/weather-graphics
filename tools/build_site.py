@@ -150,6 +150,9 @@ def build(src, dst, repo=None):
             f'<a class="run" href="{run_url}">Run now ↗</a>' if run_url else ""))
     (dst / "index.html").write_text(page, encoding="utf-8")
     (dst / ".nojekyll").write_text("")
+    v = Path(__file__).with_name("viewer.html")  # OBS fullscreen viewer / picker
+    if v.exists():
+        shutil.copy2(v, dst / "viewer.html")
     print(f"Built {dst / 'index.html'}: {sum(len(v) for t in tabs for v in t[3].values())} images")
 
 
