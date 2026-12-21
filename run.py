@@ -70,6 +70,7 @@ def render(pkg, cfg, out_dir, only=None):
     out_dir.mkdir(parents=True, exist_ok=True)
     enabled = cfg.get("graphics") or list(graphics.GRAPHICS)
     made = []
+    keys = {}  # file name (no .png) -> graphic key, so the web page can ask for just one graphic
     formats = [f for f in (cfg.get("formats") or ["wide"]) if f in theme.FORMATS]
     for fmt in formats:
         theme.set_format(fmt)
@@ -81,6 +82,7 @@ def render(pkg, cfg, out_dir, only=None):
             fn = graphics.GRAPHICS.get(name)
             if not fn:
                 continue
+            n_before = len(made)
             try:
                 cv = fn(pkg, cfg)
             except Exception as e:  # one bad graphic shouldn't kill the run
@@ -145,6 +147,8 @@ def render(pkg, cfg, out_dir, only=None):
                     print(f"  ! {name} clean ({fmt}) failed: {e!r}")
                 finally:
                     theme.CLEAN = False
+            for pth in made[n_before:]:
+                keys.setdefault(pth.stem, name)
     theme.set_format("wide")
     saved = {k: v for k, v in pkg.items() if not k.startswith("_")}
     prev = latest_dir(cfg) / "forecast.json"
@@ -158,6 +162,13 @@ def render(pkg, cfg, out_dir, only=None):
             pass
     (out_dir / "forecast.json").write_text(json.dumps(saved, indent=2, default=str), encoding="utf-8")
     (out_dir / "caption.txt").write_text(summarize.caption(pkg), encoding="utf-8")
+    mp = latest_dir(cfg) / "graphic_keys.json"  # partial runs add to the list instead of replacing it
+    try:
+        allkeys = json.loads(mp.read_text(encoding="utf-8")) if mp.exists() else {}
+    except (OSError, json.JSONDecodeError):
+        allkeys = {}
+    allkeys.update(keys)
+    (out_dir / "graphic_keys.json").write_text(json.dumps(allkeys, indent=1, sort_keys=True), encoding="utf-8")
     return made
 
 

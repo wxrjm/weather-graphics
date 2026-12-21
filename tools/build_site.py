@@ -128,6 +128,12 @@ def build(src, dst, repo=None):
             im.save(dst / "thumb" / key / (tgt.stem + ".jpg"), quality=78, optimize=True)
             groups.setdefault(sect, []).append(tgt)
         tabs.append((key, label, hint, dict(sorted(groups.items(), key=lambda kv: ORDER.get(kv[0], 99)))))
+    keys = {}
+    if (src / "graphic_keys.json").exists():  # file name -> graphic key (written by run.py), for the per-graphic "Render now"
+        try:
+            keys = json.loads((src / "graphic_keys.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
     stamp = issued or sft(datetime.now(), "%-I:%M %p %a %b %-d")
     run_url = f"https://github.com/{repo}/actions/workflows/weather-graphics.yml" if repo else None
     parts = []
@@ -137,7 +143,7 @@ def build(src, dst, repo=None):
             if not items:
                 continue
             cards = "".join(
-                f'<button class="card" data-full="img/{key}/{html.escape(p.name)}" data-name="{html.escape(p.name)}">'
+                f'<button class="card" data-full="img/{key}/{html.escape(p.name)}" data-name="{html.escape(p.name)}" data-key="{html.escape(keys.get(p.stem, ""))}">'
                 f'<img loading="lazy" src="thumb/{key}/{html.escape(p.stem)}.jpg" alt="{html.escape(nice(p.stem))}">'
                 f'<span>{html.escape(nice(p.stem))}</span></button>' for p in items)
             body.append(f'<h2>{html.escape(title)} <small>{len(items)}</small></h2><div class="grid g-{key}">{cards}</div>')
@@ -146,7 +152,7 @@ def build(src, dst, repo=None):
     tabbar = "".join(f'<button class="tb{" on" if i == 0 else ""}" data-t="{k}">{html.escape(l)}</button>'
                      for i, (k, l, _, _) in enumerate(tabs))
     page = TEMPLATE.replace("{{STAMP}}", html.escape(stamp)).replace("{{TABS}}", tabbar).replace("{{BODY}}", "".join(parts)) \
-        .replace("{{CAPTION}}", html.escape(caption)).replace("{{RUN}}", (
+        .replace("{{CAPTION}}", html.escape(caption)).replace("{{REPO}}", repo or "").replace("{{RUN}}", (
             f'<a class="run" href="{run_url}">Run now ↗</a>' if run_url else ""))
     (dst / "index.html").write_text(page, encoding="utf-8")
     (dst / ".nojekyll").write_text("")
@@ -190,15 +196,17 @@ color:var(--text);text-decoration:none;display:inline-block}.btn.pri{background:
 padding-top:max(12px,env(safe-area-inset-top))}#v .nm{font-weight:700;font-size:14px;overflow:hidden;
 text-overflow:ellipsis;white-space:nowrap}#v .img{flex:1;display:flex;align-items:center;justify-content:center;
 padding:8px;min-height:0}#v img{max-width:100%;max-height:100%;border-radius:8px}
-#v .bar{display:flex;gap:8px;justify-content:center;padding:12px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+#v .st{text-align:center;color:var(--accent);font-weight:600;font-size:14px;min-height:20px;padding:0 14px}
+#v .bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
 </style></head><body>
-<header><h1>Weather Graphics</h1><div class="sub"><span>Updated {{STAMP}}</span>{{RUN}}</div>
+<header><h1>Weather Graphics</h1><div class="sub"><span>Updated {{STAMP}}</span>{{RUN}}<a class="run" id="tk" href="#" style="font-weight:400;font-size:12px"></a></div>
 <div class="tabs">{{TABS}}</div></header>
 <main>{{BODY}}<h2>Caption</h2><div class="cap" id="cap">{{CAPTION}}</div>
 <p><button class="btn" id="copycap">Copy caption</button></p></main>
 <div id="v"><div class="top"><span class="nm" id="vn"></span><button class="btn" id="vx">Close</button></div>
 <div class="img"><img id="vi" alt=""></div>
-<div class="bar"><button class="btn pri" id="vs">Share</button><a class="btn" id="vd" download>Download</a>
+<div class="st" id="vst"></div>
+<div class="bar"><button class="btn pri" id="vr">Render now</button><button class="btn" id="vs">Share</button><a class="btn" id="vd" download>Download</a>
 <a class="btn" id="vo" target="_blank" rel="noopener">Open</a></div></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -222,6 +230,46 @@ $('#vs').onclick=async()=>{
   window.open(cur.dataset.full,'_blank');};
 $('#copycap').onclick=async()=>{try{await navigator.clipboard.writeText($('#cap').textContent);
   $('#copycap').textContent='Copied!';setTimeout(()=>$('#copycap').textContent='Copy caption',1500)}catch(e){}};
+
+const REPO="{{REPO}}",WF="weather-graphics.yml";
+const tok=()=>{try{return localStorage.getItem("gh_token")||""}catch(e){return ""}};
+const say=m=>{$("#vst").textContent=m};
+const tkLabel=()=>{$("#tk").textContent=REPO?(tok()?"Forget token":"Set up Render now"):""};
+tkLabel();
+$("#tk").onclick=e=>{e.preventDefault();if(tok()){try{localStorage.removeItem("gh_token")}catch(x){}}else askTok();tkLabel()};
+function askTok(){
+  const t=prompt("Render now needs a GitHub token (made once, kept only in this browser).\\n\\nGitHub > Settings > Developer settings > Fine-grained tokens > Generate:\\n- Repository access: only "+REPO+"\\n- Permissions: Actions = Read and write\\n\\nPaste it here:");
+  if(t&&t.trim()){try{localStorage.setItem("gh_token",t.trim())}catch(e){}tkLabel();return t.trim()}return ""}
+const gh=(path,opt={})=>fetch("https://api.github.com/repos/"+REPO+path,Object.assign({headers:{Authorization:"Bearer "+tok(),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}},opt));
+let busy=false;
+$("#vr").onclick=async()=>{
+  if(!cur||busy)return;const key=cur.dataset.key;
+  if(!REPO){say("Render now only works on the live GitHub page.");return}
+  if(!key){say("No run key for this graphic yet. Use Run now at the top.");return}
+  if(!tok()&&!askTok())return;
+  busy=true;$("#vr").disabled=true;say("Starting "+cur.querySelector("span").textContent+"...");
+  const t0=Date.now()-15000;
+  try{
+    const r=await gh("/actions/workflows/"+WF+"/dispatches",{method:"POST",body:JSON.stringify({ref:"main",inputs:{only:key,sample:"false"}})});
+    if(r.status!==204){
+      if([401,403,404].includes(r.status)){try{localStorage.removeItem("gh_token")}catch(e){}tkLabel();say("GitHub refused the token ("+r.status+"). Tap Render now to enter a new one.")}
+      else say("GitHub said "+r.status+". Try again.");
+      busy=false;$("#vr").disabled=false;return}
+    say("Queued. Rendering takes about 3 minutes.");
+    for(let i=0;i<60;i++){
+      await new Promise(f=>setTimeout(f,10000));
+      const j=await (await gh("/actions/workflows/"+WF+"/runs?event=workflow_dispatch&per_page=5")).json();
+      const run=(j.workflow_runs||[]).find(x=>new Date(x.created_at).getTime()>=t0);
+      if(!run){say("Waiting for GitHub to start it...");continue}
+      if(run.status!=="completed"){say(run.status==="queued"?"Queued behind another run...":"Rendering and publishing...");continue}
+      if(run.conclusion!=="success"){say("The run ended with: "+run.conclusion+". Check the Actions page.");break}
+      say("Done. Loading the new graphic...");
+      await new Promise(f=>setTimeout(f,15000));
+      const u=cur.dataset.full+"?v="+Date.now();$("#vi").src=u;
+      const th=cur.querySelector("img");th.src=th.src.split("?")[0]+"?v="+Date.now();
+      say("Updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+". If it looks the same, reload in a minute.");break}
+  }catch(e){say("Couldn't reach GitHub. Check your connection.")}
+  busy=false;$("#vr").disabled=false};
 </script></body></html>
 """
 

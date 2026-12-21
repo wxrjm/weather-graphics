@@ -25,7 +25,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import ndfdmap, outlookmap
+from . import ndfdmap, outlookmap, outlooks
 from .alertmap import _paste_rounded
 from .theme import C, Canvas, z
 
@@ -53,32 +53,16 @@ RRFS_BASES = [  # tried in order; the first that has the cycle wins (all share r
     "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rrfs/para/",
 ]
 
-RAIN_BINS = [  # inches -> color
-    (0.01, (170, 222, 170)), (0.1, (110, 200, 120)), (0.25, (50, 170, 70)), (0.5, (30, 130, 50)),
-    (1, (250, 230, 70)), (1.5, (240, 180, 40)), (2, (240, 130, 30)), (3, (230, 60, 40)),
-    (4, (190, 30, 30)), (6, (210, 60, 200)), (8, (140, 70, 200)),
-]
-RAIN_SMOOTH = [  # "smooth" palette: one hue flow (ice blue -> blue -> teal -> green -> yellow -> orange -> red -> plum), built to be blended
-    (0.01, (198, 228, 244)), (0.1, (142, 202, 238)), (0.25, (84, 164, 228)), (0.5, (50, 170, 172)),
-    (1, (124, 198, 98)), (1.5, (238, 222, 86)), (2, (246, 178, 58)), (3, (240, 114, 54)),
-    (4, (214, 58, 68)), (6, (176, 50, 150)), (8, (124, 74, 198)),
-]
+RAIN_BINS = list(outlooks.QPF_COLORS)  # inches -> color: Ricky's rainfall table
+RAIN_SMOOTH = RAIN_BINS  # one rainfall table for every rain graphic (the old "smooth" rain palette is retired)
 
 
 def _rain_bins(cfg):
     return RAIN_SMOOTH if (cfg or {}).get("rain_palette") == "smooth" else RAIN_BINS
 
 
-GUST_BINS = [  # mph
-    (15, (170, 222, 236)), (20, (110, 196, 214)), (25, (70, 170, 170)), (30, (120, 200, 90)),
-    (35, (220, 220, 70)), (40, (248, 190, 50)), (45, (246, 140, 40)), (50, (232, 84, 40)),
-    (58, (206, 40, 60)), (65, (170, 30, 130)), (75, (200, 90, 220)),
-]
-WIND_BINS = [  # mph, sustained wind: starts lower than gusts
-    (5, (200, 232, 242)), (10, (170, 222, 236)), (15, (110, 196, 214)), (20, (70, 170, 170)), (25, (120, 200, 90)),
-    (30, (220, 220, 70)), (35, (248, 190, 50)), (40, (246, 140, 40)), (45, (232, 84, 40)), (50, (206, 40, 60)),
-    (60, (170, 30, 130)), (75, (200, 90, 220)),
-]
+GUST_BINS = list(ndfdmap.WIND_BINS)  # mph -> color: Ricky's wind gust table
+WIND_BINS = GUST_BINS
 RADAR_BINS = [  # dBZ
     (10, (110, 205, 230)), (15, (60, 150, 230)), (20, (40, 100, 220)), (25, (70, 200, 80)), (30, (30, 160, 50)),
     (35, (20, 120, 40)), (40, (250, 230, 60)), (45, (250, 170, 40)), (50, (240, 90, 40)), (55, (220, 30, 40)),

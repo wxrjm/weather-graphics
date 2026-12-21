@@ -370,12 +370,12 @@ def _qpf_graphic(q, pkg, cfg):
     cv.d.rounded_rectangle([z(mx), z(my), z(mx + mw), z(my + mh)], radius=z(18), outline=(255, 255, 255, 90), width=z(2))
 
     def legend(c, x, y, w):
-        top_in = 12.0
+        top_in = 6.0
         xin = lambda v: x + w * min(v, top_in) / top_in
         edges = QPF_STEPS + [top_in]
         for (t, col), nxt in zip(outlooks.QPF_COLORS, edges[1:]):
             c.rect(xin(t), y + 6, xin(nxt) - xin(t) + 0.5, 20, (*col, 255))
-        for i in range(0, 13, 2):
+        for i in range(0, 7):
             c.line([(xin(i), y + 26), (xin(i), y + 33)], (255, 255, 255, 220), 2)
             c.text(xin(i), y + 54, str(i), 17, "bold", anchor="ms")
         c.text(x + w, y + 70, "INCHES", 15, "bold", C["muted"], anchor="rs")

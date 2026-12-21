@@ -33,7 +33,7 @@ OBS_STEP = 0.02
 SWPC_KP = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json"
 SWPC_OVATION = "https://services.swpc.noaa.gov/json/ovation_aurora_latest.json"
 
-RAIN_BINS = [(t, c) for t, c in outlooks.QPF_COLORS if t in (0.01, 0.10, 0.25, 0.50, 1.00, 1.50, 2.00, 3.00, 4.00, 6.00)]
+RAIN_BINS = list(outlooks.QPF_COLORS)  # the full rainfall table, 0.01 to 5+ in
 POP_BINS = [(20, (200, 236, 190)), (30, (160, 222, 160)), (40, (120, 208, 130)), (50, (80, 190, 104)),  # green table; under 20% is not shaded
             (60, (50, 168, 86)), (70, (30, 146, 76)), (80, (22, 128, 72)), (90, (12, 104, 62))]
 DEW_BINS = [(35, (196, 176, 128)), (45, (214, 204, 134)), (50, (176, 214, 140)), (55, (120, 200, 120)),
