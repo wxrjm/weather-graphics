@@ -36,10 +36,11 @@ ERO_CATS = [
     (3, "MDT", "Moderate", "#FF4040", "Numerous flash flooding events possible (at least a 40% chance)."),
     (4, "HIGH", "High", "#FF40FF", "Widespread flash flooding expected (at least a 70% chance)."),
 ]
-QPF_COLORS = [  # threshold (in) -> fill; Ricky's rainfall table (0 to 6 in), used by every rainfall map and legend
+QPF_COLORS = [  # threshold (in) -> fill; Ricky's rainfall table (0 to 8 in), used by every rainfall map and legend
     (0.01, (4, 233, 231)), (0.10, (1, 159, 244)), (0.25, (3, 0, 244)), (0.50, (2, 253, 2)),
     (0.75, (1, 197, 1)), (1.00, (0, 142, 0)), (1.50, (253, 248, 2)), (2.00, (229, 188, 0)),
     (2.50, (253, 149, 0)), (3.00, (253, 0, 0)), (4.00, (205, 1, 4)), (5.00, (167, 2, 0)),
+    (6.00, (255, 0, 255)), (7.00, (153, 51, 204)), (8.00, (232, 205, 255)),  # 6 to 8+ in: extra colors for extreme totals
 ]
 BBOX = (-91.0, 29.5, -69.0, 43.5)  # VA + NC (statewide map) plus a generous buffer
 
