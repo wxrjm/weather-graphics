@@ -201,7 +201,7 @@ def _legend_chips(cv, x, y, items, maxw):
         cx += w_ + 8
 
 
-def _side(cv, x, y, w, h, head_col, head_label, head_value, meaning, rows, row_title, note=None, high=None):
+def _side(cv, x, y, w, h, head_col, head_label, head_value, meaning, rows, row_title, note=None, high=None, wide_vals=False):
     from . import theme
     if theme.CLEAN:
         return
@@ -244,16 +244,22 @@ def _side(cv, x, y, w, h, head_col, head_label, head_value, meaning, rows, row_t
     for k, (name, col, val) in enumerate(rows):
         c = min(ncol - 1, k // per)
         cx = x + 26 + c * (cw + 40)
-        ln = cv.wrap(name, fs, "medium", cw * 0.6)[:3]
-        h_i = max(rh, len(ln) * fs * 1.2 + 14)
+        ln = cv.wrap(name, fs * (0.8 if wide_vals else 1), "medium", cw * (0.42 if wide_vals else 0.6))[:4]
+        nfs_ = fs * (0.8 if wide_vals else 1)
+        h_i = max(rh, len(ln) * nfs_ * 1.2 + 14)
         yy = cum[c]
         if yy + h_i > yend - 2:
             continue
         cum[c] += h_i
         cv.rect(cx, yy + h_i * 0.5 - rh * 0.34, 20, rh * 0.68, (*col, 255) if col else (70, 86, 112, 255), r=4)
         for i, t in enumerate(ln):
-            cv.text(cx + 32, yy + h_i / 2 + (i - (len(ln) - 1) / 2) * fs * 1.2, t, fs, "medium", anchor="lm")
-        cv.text(cx + cw, yy + h_i / 2, val, fs, "bold", anchor="rm", maxw=cw * 0.36)
+            cv.text(cx + 32, yy + h_i / 2 + (i - (len(ln) - 1) / 2) * nfs_ * 1.2, t, nfs_, "medium", anchor="lm")
+        if wide_vals:
+            vl = cv.wrap(val, fs * 0.78, "bold", cw * 0.52)[:2]
+            for i, t in enumerate(vl):
+                cv.text(cx + cw, yy + h_i / 2 + (i - (len(vl) - 1) / 2) * fs * 0.95, t, fs * 0.78, "bold", anchor="rm")
+        else:
+            cv.text(cx + cw, yy + h_i / 2, val, fs, "bold", anchor="rm", maxw=cw * 0.36)
     by = y + h - 10 - n_h - h_h - (8 if h_h and n_h else 0)
     if hlines:
         hf = 21 if compact else 24
@@ -384,7 +390,7 @@ def _risk_rows(feats, cats, top_n, cfg):
             else:
                 rows.append((name, _rgb(c[3]), c[1] if not c[0] else f"{c[1]} ({c[0]}/{top_n})"))
         else:
-            rows.append((name, None, "Not expected" if cats is outlooks.ERO_CATS else "NONE"))
+            rows.append((name, None, "Flash floods generally not expected" if cats is outlooks.ERO_CATS else "NONE"))
     return rows
 
 
@@ -414,7 +420,7 @@ def _cat_graphic(kind, day, feats, pkg, cfg):
         val = "NO RISK"
         head_col = (70, 86, 112)
         meaning = ("Severe thunderstorms are not expected." if kind == "spc"
-                   else "Flash floods are generally not expected.")
+                   else outlooks.ERO_NONE)
     area_label = cfg['location'].get('area', 'HAMPTON ROADS AREA').upper()
     if kind == "spc":
         info = (pkg.get("spc_outlook") or {}).get(str(day)) or spc_info({"spc": {day: feats}}, cfg)[str(day)]
@@ -440,7 +446,7 @@ def _cat_graphic(kind, day, feats, pkg, cfg):
     is_ero = kind == "ero"
     hi = is_ero and (_high_in_view(feats, cfg) or (home and home["code"] == "HIGH"))
     _side(cv, px, py, pw_, ph_, head_col, area_label, val, meaning, rows, "LOCAL RISK",
-          note=outlooks.ERO_NOTE if is_ero else None, high=outlooks.ERO_HIGH_NOTE if hi else None)
+          note=outlooks.ERO_NOTE if is_ero else None, high=outlooks.ERO_HIGH_NOTE if hi else None, wide_vals=is_ero)
     src = "SAMPLE DATA" if "SAMPLE" in pkg.get("source", "") else \
         ("NOAA Storm Prediction Center" if kind == "spc" else "NOAA Weather Prediction Center")
     cv.footer(pkg, source=src)

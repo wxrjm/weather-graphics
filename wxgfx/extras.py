@@ -1073,7 +1073,7 @@ def aware_info(pkg, cfg):
     if home >= 2:
         c = next(c for c in outlooks.ERO_CATS if c[0] == home)
         cands.append((50 + home * 8, {"title": "FLASH FLOODING POSSIBLE", "when": f"{when_day} {timing}".strip(),
-                                      "details": [f"{c[2]} Risk ({c[0]} of 4): {c[4]}",
+                                      "details": [f"{c[2]} Risk ({c[0]} of 4): {c[5]}.",
                                                   f"Rain totals: {target.get('qpf', 0) or 0:.2f}\" forecast at Norfolk."],
                                       "action": "Turn around, don't drown. Avoid flooded underpasses and roads.",
                                       "color": c[3], "icon": "rain"}))

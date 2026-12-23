@@ -300,14 +300,14 @@ def _cat_graphic(kind, day, feats, pkg, cfg):
         lv, _, n = best[st]
         c = next((c for c in cats if c[0] == lv), None) if lv else None
         if c:
-            cards.append({"st": st, "value": f"{c[2].upper()}  ({c[0]}/{top_n})", "col": _rgb(c[3])})
+            cards.append({"st": st, "value": c[5].upper() if kind == "ero" else f"{c[2].upper()}  ({c[0]}/{top_n})", "col": _rgb(c[3])})
         else:
-            cards.append({"st": st, "value": "NO SEVERE RISK" if kind == "spc" else "NO RISK", "col": None,
+            cards.append({"st": st, "value": "NO SEVERE RISK" if kind == "spc" else "NO FLASH FLOODS EXPECTED", "col": None,
                           "detail": "NOTHING IN THE OUTLOOK FOR " + st})
     topv = max(best["VA"][0], best["NC"][0])
     topc = next((c for c in cats if c[0] == topv), None) if topv else None
     meaning = topc[4] if topc else ("Severe thunderstorms are not expected in Virginia or North Carolina."
-                                    if kind == "spc" else "Flash flooding is not expected in Virginia or North Carolina.")
+                                    if kind == "spc" else outlooks.ERO_NONE)
     if topc:
         who = [s for s in ("VA", "NC") if best[s][0] == topv]
         meaning = f"Highest risk: {topc[2]} in {' and '.join(who)}. " + meaning

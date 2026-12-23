@@ -30,11 +30,11 @@ SPC_CATS = [  # level, code, name, official SPC fill, meaning (SPC's own categor
     (4, "MDT", "Moderate", "#E67F7F", "Widespread severe storms likely. Long-lived, widespread and intense."),
     (5, "HIGH", "High", "#FF7FFF", "Widespread severe storms expected. Long-lived, very widespread and particularly intense."),
 ]
-ERO_CATS = [  # (level, code, name, color, meaning); the 6th field is the short word shown in place lists
-    (1, "MRGL", "Marginal", "#6FCB6F", "Isolated flash floods possible. Localized, mainly where heavy rain runs off quickly.", "Isolated"),
-    (2, "SLGT", "Slight", "#FFE44D", "Scattered flash floods possible. Mainly localized; urban areas, roads and small streams are most vulnerable.", "Scattered"),
-    (3, "MDT", "Moderate", "#FF4040", "Numerous flash floods likely. Many streams may flood, potentially affecting larger rivers.", "Numerous"),
-    (4, "HIGH", "High", "#FF40FF", "Widespread flash floods expected. Severe, widespread flooding; lives and property in greater danger.", "Widespread"),
+ERO_CATS = [  # (level, code, name, color, meaning, headline); wording follows the WPC "Understanding ERO Risk Categories" chart
+    (1, "MRGL", "Marginal", "#6FCB6F", "Isolated flash floods possible. Localized and primarily affecting places that can experience rapid runoff with heavy rainfall.", "Isolated flash floods possible"),
+    (2, "SLGT", "Slight", "#FFE44D", "Scattered flash floods possible. Mainly localized. Most vulnerable are urban areas, roads, small streams and washes. Isolated significant flash floods possible.", "Scattered flash floods possible"),
+    (3, "MDT", "Moderate", "#FF4040", "Numerous flash floods likely. Numerous flash flooding events with significant events possible. Many streams may flood, potentially affecting larger rivers.", "Numerous flash floods likely"),
+    (4, "HIGH", "High", "#FF40FF", "Widespread flash floods expected. Severe, widespread flash flooding. Areas that don't normally experience flash flooding could. Lives and property in greater danger.", "Widespread flash floods expected"),
 ]
 QPF_COLORS = [  # threshold (in) -> fill; Ricky's rainfall table (0 to 8 in), used by every rainfall map and legend
     (0.01, (4, 233, 231)), (0.10, (1, 159, 244)), (0.25, (3, 0, 244)), (0.50, (2, 253, 2)),
@@ -375,6 +375,7 @@ def fetch_all(cfg, debug=False):
     return res
 
 
+ERO_NONE = "Flash floods are generally not expected."
 ERO_NOTE = ("This describes the overall coverage of flooding and flooding reports and does not describe "
             "the intensity or duration of the flooding.")
 ERO_HIGH_NOTE = "HIGH RISK DAYS ARE RARE AND OFTEN BRING SIGNIFICANT FLOODING"
