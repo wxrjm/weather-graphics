@@ -311,6 +311,10 @@ def _cat_graphic(kind, day, feats, pkg, cfg):
     if topc:
         who = [s for s in ("VA", "NC") if best[s][0] == topv]
         meaning = f"Highest risk: {topc[2]} in {' and '.join(who)}. " + meaning
+    if kind == "ero":
+        if any(f["code"] == "HIGH" for f in feats):
+            meaning = outlooks.ERO_HIGH_NOTE.capitalize() + ". " + meaning
+        meaning += " " + outlooks.ERO_NOTE
     cv = Canvas(cfg)
     title = "SEVERE WEATHER OUTLOOK" if kind == "spc" else "EXCESSIVE RAINFALL OUTLOOK"
     center = "STORM PREDICTION CENTER" if kind == "spc" else "WEATHER PREDICTION CENTER"
@@ -365,6 +369,8 @@ def _qpf_graphic(q, pkg, cfg):
     cv = Canvas(cfg)
     cv.header("RAINFALL FORECAST", f"VA & NC  ·  {span}  ·  THROUGH {end.strftime('%a %b').upper()} {end.day}")
     (mx, my, mw, mh), pbox = cv.split()
+    if not cv.tall:  # just the stenciled states: no side panel, the map takes the whole body
+        mx, my, mw, mh = 70, cv.top, cv.W - 140, cv.bottom - cv.top
     layers = [(outlooks.qpf_color(f["value"]), f["polys"]) for f in sorted(feats, key=lambda f: f["value"])]
     _paste_rounded(cv, stencil_map(mw, mh, cfg, layers), mx, my)
     cv.d.rounded_rectangle([z(mx), z(my), z(mx + mw), z(my + mh)], radius=z(18), outline=(255, 255, 255, 90), width=z(2))
@@ -380,7 +386,11 @@ def _qpf_graphic(q, pkg, cfg):
             c.text(xin(i), y + 54, str(i), 17, "bold", anchor="ms")
         c.text(x + w, y + 70, "INCHES", 15, "bold", C["muted"], anchor="rs")
 
-    _panel(cv, pbox, "RAINFALL TOTALS BY STATE", cards, meaning, legend)
+    if cv.tall:
+        _panel(cv, pbox, "RAINFALL TOTALS BY STATE", cards, meaning, legend)
+    else:  # color key only, tucked bottom-left over the map
+        cv.rect(mx + 20, my + mh - 98, 560, 86, (13, 21, 38, 225), r=12)
+        legend(cv, mx + 40, my + mh - 98, 520)
     cv.footer(pkg, source=_src(pkg, "NOAA Weather Prediction Center"))
     return cv
 

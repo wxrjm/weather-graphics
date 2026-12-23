@@ -201,7 +201,7 @@ def _legend_chips(cv, x, y, items, maxw):
         cx += w_ + 8
 
 
-def _side(cv, x, y, w, h, head_col, head_label, head_value, meaning, rows, row_title):
+def _side(cv, x, y, w, h, head_col, head_label, head_value, meaning, rows, row_title, note=None, high=None):
     from . import theme
     if theme.CLEAN:
         return
@@ -222,14 +222,22 @@ def _side(cv, x, y, w, h, head_col, head_label, head_value, meaning, rows, row_t
     ry += 10 if compact else 20 if h > 600 else 12
     cv.text(x + 26, ry, row_title, 19 if compact else 22, "bold", C["muted"], anchor="lt")
     ry += 30 if compact else 40 if h > 600 else 34
+    # bottom block: optional High Risk callout + small note; the rows get what is left above it
+    nfs = 17 if compact else 19
+    nlines = cv.wrap(note, nfs, "regular", w - 52) if note else []
+    hlines = cv.wrap(high, 21 if compact else 24, "bold", w - 80) if high else []
+    h_h = (len(hlines) * (21 if compact else 24) * 1.2 + 22) if hlines else 0
+    n_h = len(nlines) * nfs * 1.25 + 8 if nlines else 0
+    bottom = h_h + n_h + (10 if (h_h or n_h) else 0) + (8 if h_h and n_h else 0)
+    yend = y + h - bottom
     ncol = 2 if w > 900 else 1  # wide, short panel under a stacked map: two columns
     from .theme import group_rows
     rows = group_rows(list(rows), cv.cfg)
     min_rh = 30  # never shrink rows below a readable size; drop the extra rows instead
-    per_max = max(1, int((y + h - 10 - ry) // min_rh))
+    per_max = max(1, int((yend - 10 - ry) // min_rh))
     rows = rows[:per_max * ncol]
     per = -(-len(rows) // ncol) if rows else 1
-    rh = min(62 if cv.minimal else 46, (y + h - 10 - ry) / per)
+    rh = min(62 if cv.minimal else 46, (yend - 10 - ry) / per)
     fs = min(30 if cv.minimal else 26, rh * 0.66)
     cw = (w - 52 - (40 if ncol == 2 else 0)) / ncol
     cum = [ry] * ncol
@@ -239,13 +247,22 @@ def _side(cv, x, y, w, h, head_col, head_label, head_value, meaning, rows, row_t
         ln = cv.wrap(name, fs, "medium", cw * 0.6)[:3]
         h_i = max(rh, len(ln) * fs * 1.2 + 14)
         yy = cum[c]
-        if yy + h_i > y + h - 6:
+        if yy + h_i > yend - 2:
             continue
         cum[c] += h_i
         cv.rect(cx, yy + h_i * 0.5 - rh * 0.34, 20, rh * 0.68, (*col, 255) if col else (70, 86, 112, 255), r=4)
         for i, t in enumerate(ln):
             cv.text(cx + 32, yy + h_i / 2 + (i - (len(ln) - 1) / 2) * fs * 1.2, t, fs, "medium", anchor="lm")
         cv.text(cx + cw, yy + h_i / 2, val, fs, "bold", anchor="rm", maxw=cw * 0.36)
+    by = y + h - 10 - n_h - h_h - (8 if h_h and n_h else 0)
+    if hlines:
+        hf = 21 if compact else 24
+        cv.rect(x + 26, by, w - 52, h_h, (255, 64, 255, 255), r=12)
+        for i, t in enumerate(hlines):
+            cv.text(x + w / 2, by + h_h / 2 + (i - (len(hlines) - 1) / 2) * hf * 1.2, t, hf, "bold", (20, 28, 46), anchor="mm")
+        by += h_h + 8
+    for i, t in enumerate(nlines):
+        cv.text(x + 26, by + 4 + i * nfs * 1.25, t, nfs, "regular", C["muted"], anchor="lt")
 
 
 def _hazard_side(cv, x, y, w, h, head_col, head_label, head_value, meaning, hazards, title):
@@ -346,15 +363,28 @@ def _day_label(day, feats, pkg, cfg):
     return f"DAY {day}  ·  {name}, {dt.strftime('%b').upper()} {dt.day}"
 
 
+def _high_in_view(feats, cfg):
+    """True if a WPC High Risk area touches the local map view (or the home point)."""
+    w, e, so, n = tuple(cfg.get("outlook_view") or VIEW_BOX)
+    for f in feats:
+        if f["code"] == "HIGH" and (any(w <= x <= e and so <= y <= n for p in f["polys"] for x, y, *_ in p[0])
+                                    or outlooks.contains(f["polys"], (w + e) / 2, (so + n) / 2)):
+            return True
+    return False
+
+
 def _risk_rows(feats, cats, top_n, cfg):
     rows = []
     for name, la, lo in cfg.get("outlook_points") or POINTS:
         f = _level_at(feats, lo, la)
         if f:
             c = next(c for c in cats if c[1] == f["code"])
-            rows.append((name, _rgb(c[3]), c[1] if not c[0] else f"{c[1]} ({c[0]}/{top_n})"))
+            if cats is outlooks.ERO_CATS:
+                rows.append((name, _rgb(c[3]), c[5]))
+            else:
+                rows.append((name, _rgb(c[3]), c[1] if not c[0] else f"{c[1]} ({c[0]}/{top_n})"))
         else:
-            rows.append((name, None, "NONE"))
+            rows.append((name, None, "Not expected" if cats is outlooks.ERO_CATS else "NONE"))
     return rows
 
 
@@ -384,7 +414,7 @@ def _cat_graphic(kind, day, feats, pkg, cfg):
         val = "NO RISK"
         head_col = (70, 86, 112)
         meaning = ("Severe thunderstorms are not expected." if kind == "spc"
-                   else "Flash flooding is not expected (less than a 5% chance).")
+                   else "Flash floods are generally not expected.")
     area_label = cfg['location'].get('area', 'HAMPTON ROADS AREA').upper()
     if kind == "spc":
         info = (pkg.get("spc_outlook") or {}).get(str(day)) or spc_info({"spc": {day: feats}}, cfg)[str(day)]
@@ -407,15 +437,19 @@ def _cat_graphic(kind, day, feats, pkg, cfg):
                           overlay=lambda c, x, y, mw_: _legend_chips(c, x, y, chips, mw_), source=src)
         return cv
     rows = _risk_rows(feats, cats, top_n, cfg)
-    _side(cv, px, py, pw_, ph_, head_col, area_label, val, meaning, rows, "LOCAL RISK")
+    is_ero = kind == "ero"
+    hi = is_ero and (_high_in_view(feats, cfg) or (home and home["code"] == "HIGH"))
+    _side(cv, px, py, pw_, ph_, head_col, area_label, val, meaning, rows, "LOCAL RISK",
+          note=outlooks.ERO_NOTE if is_ero else None, high=outlooks.ERO_HIGH_NOTE if hi else None)
     src = "SAMPLE DATA" if "SAMPLE" in pkg.get("source", "") else \
         ("NOAA Storm Prediction Center" if kind == "spc" else "NOAA Weather Prediction Center")
     cv.footer(pkg, source=src)
     fullscreen.attach(cv, title=title, subtitle=f"{_day_label(day, feats, pkg, cfg)}  ·  {center}",
                       map_fn=lambda pw, ph, view: draw_map(layers, pw, ph, cfg, view=view),
                       box=tuple(cfg.get("outlook_view") or VIEW_BOX), head_label=area_label, head_value=val,
-                      head_col=head_col, meaning=meaning, rows=rows,
-                      overlay=lambda c, x, y, mw_: _legend_chips(c, x, y, chips, mw_), source=src)
+                      head_col=head_col,
+                      meaning=meaning, note=outlooks.ERO_NOTE if is_ero else None,
+                      high=outlooks.ERO_HIGH_NOTE if hi else None, rows=rows, overlay=lambda c, x, y, mw_: _legend_chips(c, x, y, chips, mw_), source=src)
     return cv
 
 

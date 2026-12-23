@@ -118,7 +118,7 @@ def attach(cv, **spec):
 
 
 def render(pkg, cfg, title, subtitle, map_fn, box, head_label, head_value, head_col, meaning, rows,
-           overlay=None, source=None, callout_rows=None, big_caption=None, big_tagline=None, credit_text=None, legend_fn=None, legend_bins=None, legend_unit=None, legend_items=None):
+           overlay=None, source=None, callout_rows=None, big_caption=None, big_tagline=None, credit_text=None, legend_fn=None, legend_bins=None, legend_unit=None, legend_items=None, note=None, high=None):
     """overlay(cv, x, y, maxw) draws a legend / color bar just above the bars (returns nothing)."""
     from . import alertmap
     from .outlookmap import VIEW_BOX
@@ -221,6 +221,19 @@ def render(pkg, cfg, title, subtitle, map_fn, box, head_label, head_value, head_
                 fs = min(24, rh * 0.36)
                 cv.text(x + 40, y + rh / 2, name, fs, "medium", anchor="lm", maxw=cw * 0.55)
                 cv.text(x + cw - 16, y + rh / 2, val, fs, "bold", anchor="rm", maxw=cw * 0.4)
+    if (note or high) and side:  # small caption block (e.g. WPC High Risk callout + coverage note) at the foot of the info column
+        nl = cv.wrap(note, 17, "regular", SIDE_W - 8) if note else []
+        hl = cv.wrap(high, 22, "bold", SIDE_W - 40) if high else []
+        h_h = len(hl) * 26 + 20 if hl else 0
+        n_h = len(nl) * 22 + 6 if nl else 0
+        by = bottom - 6 - n_h - h_h - (8 if h_h and n_h else 0)
+        if hl:
+            cv.rect(sx, by, SIDE_W, h_h, (255, 64, 255, 255), r=12)
+            for i, t in enumerate(hl):
+                cv.text(sx + SIDE_W / 2, by + h_h / 2 + (i - (len(hl) - 1) / 2) * 26, t, 22, "bold", (20, 28, 46), anchor="mm")
+            by += h_h + 8
+        for i, t in enumerate(nl):
+            cv.text(sx + 4, by + 3 + i * 22, t, 17, "regular", C["muted"], anchor="lt")
     cv.footer(pkg, source=source, show_source=bool(source) and not (credit_text and cv.tall))
     credit(cv, credit_text)
     return cv

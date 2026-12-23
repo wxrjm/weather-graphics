@@ -30,11 +30,11 @@ SPC_CATS = [  # level, code, name, official SPC fill, meaning (SPC's own categor
     (4, "MDT", "Moderate", "#E67F7F", "Widespread severe storms likely. Long-lived, widespread and intense."),
     (5, "HIGH", "High", "#FF7FFF", "Widespread severe storms expected. Long-lived, very widespread and particularly intense."),
 ]
-ERO_CATS = [
-    (1, "MRGL", "Marginal", "#6FCB6F", "Isolated flash flooding possible (at least a 5% chance)."),
-    (2, "SLGT", "Slight", "#FFE44D", "Scattered flash flooding possible (at least a 15% chance)."),
-    (3, "MDT", "Moderate", "#FF4040", "Numerous flash flooding events possible (at least a 40% chance)."),
-    (4, "HIGH", "High", "#FF40FF", "Widespread flash flooding expected (at least a 70% chance)."),
+ERO_CATS = [  # (level, code, name, color, meaning); the 6th field is the short word shown in place lists
+    (1, "MRGL", "Marginal", "#6FCB6F", "Isolated flash floods possible. Localized, mainly where heavy rain runs off quickly.", "Isolated"),
+    (2, "SLGT", "Slight", "#FFE44D", "Scattered flash floods possible. Mainly localized; urban areas, roads and small streams are most vulnerable.", "Scattered"),
+    (3, "MDT", "Moderate", "#FF4040", "Numerous flash floods likely. Many streams may flood, potentially affecting larger rivers.", "Numerous"),
+    (4, "HIGH", "High", "#FF40FF", "Widespread flash floods expected. Severe, widespread flooding; lives and property in greater danger.", "Widespread"),
 ]
 QPF_COLORS = [  # threshold (in) -> fill; Ricky's rainfall table (0 to 8 in), used by every rainfall map and legend
     (0.01, (4, 233, 231)), (0.10, (1, 159, 244)), (0.25, (3, 0, 244)), (0.50, (2, 253, 2)),
@@ -373,3 +373,8 @@ def fetch_all(cfg, debug=False):
     for e in res["errors"]:
         print(f"  ! {e}")
     return res
+
+
+ERO_NOTE = ("This describes the overall coverage of flooding and flooding reports and does not describe "
+            "the intensity or duration of the flooding.")
+ERO_HIGH_NOTE = "HIGH RISK DAYS ARE RARE AND OFTEN BRING SIGNIFICANT FLOODING"
